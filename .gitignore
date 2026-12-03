@@ -5,4 +5,7 @@ node_modules/
 .home/
 .tmp/
 data/
+# third-party agent skills installed locally (npx skills add ...)
+.agents/
+skills-lock.json
 *.log
