@@ -9,6 +9,7 @@
     "check:hedera": "tsx scripts/check-hedera.ts",
     "check:ens": "tsx scripts/check-ens.ts",
     "create:buyer": "tsx scripts/create-buyer.ts",
+    "notion": "tsx scripts/push-notion.ts",
     "seller": "tsx scripts/seller.ts",
     "buyer": "tsx scripts/buyer.ts",
     "typecheck": "tsc --noEmit"
