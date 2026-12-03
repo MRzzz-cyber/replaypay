@@ -11,3 +11,6 @@ skills-lock.json
 *.log
 .smyw/
 tools/
+.wrangler/
+.dev.vars
+.dev.vars.*

@@ -1,0 +1,74 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+function loadWorker() {
+  const source = readFileSync('cloudflare/worker.js', 'utf8')
+    .replace("import { DurableObject } from 'cloudflare:workers';", '')
+    .replace('export class ReplayPayContainer', 'class ReplayPayContainer')
+    .replace('export default {', 'const worker = {');
+  return runInNewContext(source + '\n({ ReplayPayContainer, worker });', {
+    DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} },
+    Request, Response, URL, AbortSignal,
+    scheduler: { wait: async () => undefined },
+  });
+}
+
+test('Cloudflare gateway refuses paid traffic when durable storage/secrets are missing', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  const c = new ReplayPayContainer({}, {});
+  const res = await c.fetch(new Request('https://replaypay.example/skills/news/run'));
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).error, 'DEPLOYMENT_NOT_CONFIGURED');
+});
+
+test('Cloudflare gateway shares cold startup and forwards each request once', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  let starts = 0;
+  let forwards = 0;
+  const container = {
+    running: false, images: { base: 'image-id' },
+    start(opts: { env: Record<string, string>; enableInternet: boolean }) {
+      starts++;
+      assert.equal(opts.env.STORE_BACKEND, 'd1');
+      assert.equal(opts.env.PUBLIC_URL, 'https://replaypay.example');
+      assert.equal(opts.enableInternet, true);
+      this.running = true;
+    },
+    async setInactivityTimeout() {},
+    getTcpPort() { return { async fetch(input: Request | string) {
+      if (typeof input === 'string') return new Response('{}');
+      forwards++;
+      assert.equal(input.headers.get('idempotency-key'), 'request-1234');
+      assert.equal(new URL(input.url).pathname, '/skills/news/run');
+      return Response.json({ ok: true });
+    } }; },
+  };
+  const env = Object.fromEntries(['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'].map(k => [k, 'test-only']));
+  const c = new ReplayPayContainer({ container }, env);
+  const request = () => new Request('https://replaypay.example/skills/news/run', { method: 'POST', headers: { 'idempotency-key': 'request-1234' }, body: '{}' });
+  const results = await Promise.all([c.fetch(request()), c.fetch(request())]);
+  assert.ok(results.every(r => r.status === 200));
+  assert.equal(starts, 1);
+  assert.equal(forwards, 2);
+});
+
+test('Cloudflare gateway never retries a paid POST on transport failure', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  let forwards = 0;
+  const container = {
+    running: true,
+    async setInactivityTimeout() {},
+    getTcpPort() { return { async fetch(input: Request | string) {
+      if (typeof input === 'string') return new Response('{}');
+      forwards++;
+      throw new Error('connection interrupted after forwarding');
+    } }; },
+  };
+  const env = Object.fromEntries(['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'].map(k => [k, 'test-only']));
+  const c = new ReplayPayContainer({ container }, env);
+  const res = await c.fetch(new Request('https://replaypay.example/skills/news/run', { method: 'POST', body: '{}' }));
+  assert.equal(res.status, 503);
+  assert.equal(forwards, 1);
+});

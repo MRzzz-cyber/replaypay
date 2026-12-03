@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
+  "name": "replaypay",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": true,
+  "vars": {
+    "AGENT_ACCOUNT_ID": "0.0.11694686",
+    "HCS_TOPIC_ID": "0.0.11715083",
+    "SELF_ACCOUNTS": "0.0.11694686,0.0.11715093",
+    "HEDERA_KEY_TYPE": "ecdsa"
+  },
+  "containers": [
+    {
+      "class_name": "ReplayPayContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "./Dockerfile" } },
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "REPLAYPAY", "class_name": "ReplayPayContainer" }]
+  },
+  "exports": {
+    "ReplayPayContainer": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } }
+}

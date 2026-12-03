@@ -1,7 +1,7 @@
 import { AccountId, Client } from "@x402/hedera";
 import { TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
 import { optional, parseKey } from "./env.js";
-import type { Store } from "./db.js";
+import type { StoreApi } from "./db.js";
 
 export interface Publisher {
   publish(message: string): Promise<string>;
@@ -27,22 +27,22 @@ export function hcsPublisher(topicId: string): (Publisher & { close(): void }) |
  * Send pending outbox rows to HCS, oldest first. Safe to call repeatedly: a row is marked sent only after
  * the topic accepted it, and failed rows are retried up to 8 times.
  */
-export async function drainOutbox(store: Store, publisher: Publisher, limit = 20): Promise<number> {
+export async function drainOutbox(store: StoreApi, publisher: Publisher, limit = 20): Promise<number> {
   let sent = 0;
-  for (const row of store.pendingOutbox(limit)) {
+  for (const row of await store.pendingOutbox(limit)) {
     const message = JSON.stringify({ v: 1, app: "replaypay", kind: row.kind, run: row.run_id, at: row.created_at, ...JSON.parse(row.payload) });
     try {
       const seq = await publisher.publish(message.slice(0, 1024));
-      store.outboxSent(row.id, seq);
+      await store.outboxSent(row.id, seq);
       sent++;
     } catch (err) {
-      store.outboxError(row.id, err instanceof Error ? err.message : String(err));
+      await store.outboxError(row.id, err instanceof Error ? err.message : String(err));
     }
   }
   return sent;
 }
 
-export function startOutboxWorker(store: Store, publisher: Publisher | null, everyMs = 4000): () => void {
+export function startOutboxWorker(store: StoreApi, publisher: Publisher | null, everyMs = 4000): () => void {
   if (!publisher) return () => undefined;
   let busy = false;
   const timer = setInterval(async () => {
@@ -50,6 +50,8 @@ export function startOutboxWorker(store: Store, publisher: Publisher | null, eve
     busy = true;
     try {
       await drainOutbox(store, publisher);
+    } catch {
+      console.error("Outbox drain failed; retrying on the next interval");
     } finally {
       busy = false;
     }

@@ -4,7 +4,7 @@ import type { FacilitatorClient } from "@x402/core/server";
 import { ExactHederaScheme as HederaServerScheme } from "@x402/hedera/exact/server";
 import { HBAR, NETWORK, hashscanTx } from "./env.js";
 import type { Config } from "./config.js";
-import { Store, type RunRow } from "./db.js";
+import type { StoreApi, RunRow } from "./db.js";
 import { diffItems } from "./skills/diff.js";
 import { buildUrl, resultHash, runSkill, type PageFetcher } from "./skills/engine.js";
 import { loadSkills } from "./skills/registry.js";
@@ -14,7 +14,7 @@ import { targetRouter } from "./target.js";
 
 export interface AppDeps {
   cfg: Config;
-  store: Store;
+  store: StoreApi;
   /** Required when cfg.payments === "on". */
   facilitator?: FacilitatorClient;
   /** Override page fetching (tests). */
@@ -95,7 +95,7 @@ export function createApp(deps: AppDeps) {
   app.use(targetRouter(cfg.adminToken));
 
   // ---- idempotency gate: runs BEFORE payment, so a retried request never pays twice ----
-  app.post("/skills/:id/run", (req: Request, res: Response, next: NextFunction) => {
+  app.post("/skills/:id/run", async (req: Request, res: Response, next: NextFunction) => {
     const def = skills.get(String(req.params.id));
     if (!def) {
       res.status(404).json({ ok: false, charged: false, error: { code: "UNKNOWN_SKILL" } });
@@ -111,7 +111,7 @@ export function createApp(deps: AppDeps) {
       res.status(400).json({ ok: false, charged: false, error: { code: "BAD_PARAMS", message: built.error } });
       return;
     }
-    const existing = store.getRunByKey(key);
+    const existing = await store.getRunByKey(key);
     if (existing?.status === "settled") {
       res.setHeader("Idempotent-Replay", "true");
       res.json(successBody(existing, def, cfg));
@@ -129,7 +129,7 @@ export function createApp(deps: AppDeps) {
     if (!deps.facilitator) throw new Error("payments are on but no facilitator was provided");
     if (!cfg.agentAccountId) throw new Error("AGENT_ACCOUNT_ID is required when payments are on");
     const server = new x402ResourceServer(deps.facilitator).register(NETWORK, new HederaServerScheme());
-    const runIdFrom = (ctx: unknown): string | null => {
+    const runIdFrom = async (ctx: unknown): Promise<string | null> => {
       const t = (ctx as { transportContext?: { responseBody?: Buffer; request?: { adapter?: { getHeader(n: string): string | undefined } } } }).transportContext;
       try {
         if (t?.responseBody?.length) return (JSON.parse(t.responseBody.toString("utf8")) as { runId?: string }).runId ?? null;
@@ -137,29 +137,29 @@ export function createApp(deps: AppDeps) {
         /* fall through */
       }
       const key = t?.request?.adapter?.getHeader("idempotency-key");
-      return key ? store.getRunByKey(key)?.id ?? null : null;
+      return key ? (await store.getRunByKey(key))?.id ?? null : null;
     };
     server.onAfterSettle(async (ctx) => {
-      const runId = runIdFrom(ctx);
+      const runId = await runIdFrom(ctx);
       if (!runId) return;
       const result = ctx.result as { success?: boolean; transaction?: string; transactionId?: string; errorReason?: string };
       if (result.success === false) {
-        store.markSettleFailed(runId, result.errorReason ?? "settlement failed");
+        await store.markSettleFailed(runId, result.errorReason ?? "settlement failed");
         return;
       }
       const tx = result.transaction ?? result.transactionId ?? null;
       const payTo = cfg.agentAccountId;
       const payer = payerFromTransaction((ctx.paymentPayload.payload as { transaction?: string }).transaction, payTo);
-      const run = store.getRun(runId)!;
+      const run = (await store.getRun(runId))!;
       const external = !!payer && !cfg.selfAccounts.has(payer);
-      store.markSettled(runId, tx, payer, [
+      await store.markSettled(runId, tx, payer, [
         { kind: "receipt", payload: { skill: run.skill_id, version: run.skill_version, source: run.source_url, resultHash: run.result_hash, tx } },
         { kind: "revenue", payload: { amount: run.price_tinybar, asset: HBAR, from: payer, tx, external, link: tx ? hashscanTx(tx) : null } },
       ]);
     });
     server.onSettleFailure(async (ctx) => {
-      const runId = runIdFrom(ctx);
-      if (runId) store.markSettleFailed(runId, ctx.error.message);
+      const runId = await runIdFrom(ctx);
+      if (runId) await store.markSettleFailed(runId, ctx.error.message);
     });
     const routes = Object.fromEntries(
       [...skills.values()].map((def) => [
@@ -184,7 +184,7 @@ export function createApp(deps: AppDeps) {
     const buyerRef = headerBuyer && BUYER_RE.test(headerBuyer) ? headerBuyer : payer ?? "anonymous";
     const built = buildUrl(def, params) as { url: string };
 
-    const run = store.startRun({ skillId: def.id, version: def.version, key, buyerRef, price: def.priceTinybar, sourceUrl: built.url });
+    const run = await store.startRun({ skillId: def.id, version: def.version, key, buyerRef, price: def.priceTinybar, sourceUrl: built.url });
     if (!run) {
       res.status(409).json({ ok: false, charged: false, error: { code: "IN_PROGRESS" } });
       return;
@@ -192,8 +192,8 @@ export function createApp(deps: AppDeps) {
 
     const outcome = await runSkill(def, params, deps.fetcher);
     if (!outcome.ok) {
-      store.markFailed(run.id, outcome);
-      store.enqueue("event", { type: "run_failed", skill: def.id, version: def.version, code: outcome.code, detail: outcome.message.slice(0, 300) }, run.id);
+      await store.markFailed(run.id, outcome);
+      await store.enqueue("event", { type: "run_failed", skill: def.id, version: def.version, code: outcome.code, detail: outcome.message.slice(0, 300) }, run.id);
       const status = outcome.code === "FETCH_FAILED" ? 503 : outcome.code === "BAD_PARAMS" ? 400 : 422;
       res.status(status).json({
         ok: false,
@@ -204,23 +204,23 @@ export function createApp(deps: AppDeps) {
       return;
     }
 
-    const diff = diffItems(store.getBaseline(buyerRef, def.id), outcome.items, def.key);
-    store.markAwaitingSettlement(run.id, { items: outcome.items, diff, hash: resultHash(outcome.items), sourceUrl: outcome.sourceUrl });
+    const diff = diffItems(await store.getBaseline(buyerRef, def.id), outcome.items, def.key);
+    await store.markAwaitingSettlement(run.id, { items: outcome.items, diff, hash: resultHash(outcome.items), sourceUrl: outcome.sourceUrl });
     if (cfg.payments === "off") {
       // Local dev: no money moved. Clearly labelled so it never counts as revenue.
-      store.markSettled(run.id, null, null, [{ kind: "event", payload: { type: "unpaid_dev_run", skill: def.id } }]);
+      await store.markSettled(run.id, null, null, [{ kind: "event", payload: { type: "unpaid_dev_run", skill: def.id } }]);
     }
-    res.json(successBody(store.getRun(run.id)!, def, cfg));
+    res.json(successBody((await store.getRun(run.id))!, def, cfg));
   });
 
   // ---- receipts and the public ledger ----
-  app.get("/runs/:id", (req, res) => {
-    const run = store.getRun(req.params.id);
+  app.get("/runs/:id", async (req, res) => {
+    const run = await store.getRun(req.params.id);
     if (!run) {
       res.status(404).json({ ok: false, error: { code: "UNKNOWN_RUN" } });
       return;
     }
-    const hcs = store.outboxForRun(run.id).map((o) => ({ kind: o.kind, status: o.status, seq: o.hcs_seq, topic: cfg.hcsTopicId || null }));
+    const hcs = (await store.outboxForRun(run.id)).map((o) => ({ kind: o.kind, status: o.status, seq: o.hcs_seq, topic: cfg.hcsTopicId || null }));
     res.json({
       runId: run.id,
       skill: run.skill_id,
@@ -239,8 +239,8 @@ export function createApp(deps: AppDeps) {
     });
   });
 
-  app.get("/ledger", (_req, res) => {
-    const rows = store.ledger(200).map((r) => ({ id: r.id, kind: r.kind, run: r.run_id, at: r.created_at, hcs: { status: r.status, seq: r.hcs_seq }, ...JSON.parse(r.payload) }));
+  app.get("/ledger", async (_req, res) => {
+    const rows = (await store.ledger(200)).map((r) => ({ id: r.id, kind: r.kind, run: r.run_id, at: r.created_at, hcs: { status: r.status, seq: r.hcs_seq }, ...JSON.parse(r.payload) }));
     const sum = (pred: (r: Record<string, unknown>) => boolean) =>
       rows.filter(pred).reduce((a, r) => a + BigInt(String((r as Record<string, unknown>).amount ?? "0")), 0n);
     const external = sum((r) => r.kind === "revenue" && r.external === true);
@@ -254,8 +254,8 @@ export function createApp(deps: AppDeps) {
     });
   });
 
-  app.get("/runs", (_req, res) => {
-    res.json(store.recentRuns(50).map((r) => ({ runId: r.id, skill: r.skill_id, status: r.status, buyer: r.buyer_ref, tx: r.tx_id, at: r.created_at })));
+  app.get("/runs", async (_req, res) => {
+    res.json((await store.recentRuns(50)).map((r) => ({ runId: r.id, skill: r.skill_id, status: r.status, buyer: r.buyer_ref, tx: r.tx_id, at: r.created_at })));
   });
 
   return app;

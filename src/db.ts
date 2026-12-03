@@ -39,7 +39,7 @@ export interface OutboxRow {
   sent_at: string | null;
 }
 
-const SCHEMA = `
+export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS runs (
   id TEXT PRIMARY KEY,
   skill_id TEXT NOT NULL,
@@ -85,6 +85,17 @@ CREATE TABLE IF NOT EXISTS hcs_outbox (
 );
 CREATE INDEX IF NOT EXISTS outbox_pending ON hcs_outbox(status, id);
 `;
+
+export type StartRunInput = { skillId: string; version: string; key: string; buyerRef: string; price: string; sourceUrl: string };
+export type RunResult = { items: Item[]; diff: unknown; hash: string; sourceUrl: string };
+export type OutboxInput = { kind: OutboxKind; payload: unknown };
+
+/** Both local synchronous SQLite and remote asynchronous D1 satisfy this contract. Callers await every operation. */
+export type StoreApi = {
+  [K in Exclude<keyof Store, "db">]: Store[K] extends (...args: infer A) => infer R
+    ? (...args: A) => R | Promise<R>
+    : never;
+};
 
 const now = () => new Date().toISOString();
 

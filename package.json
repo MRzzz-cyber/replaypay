@@ -7,6 +7,7 @@
     "license":  "Apache-2.0",
     "scripts":  {
                     "dev":  "tsx src/main.ts",
+                    "deploy:cloudflare": "npx --yes wrangler@4.170.0 deploy",
                     "test":  "node --import tsx --test test/*.test.ts",
                     "typecheck":  "tsc --noEmit",
                     "buy":  "tsx examples/buy-a-skill.ts",

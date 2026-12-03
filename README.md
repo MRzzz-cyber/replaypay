@@ -39,7 +39,7 @@ Skills are declarative JSON: an anchor selector, scope, fields and checks. A rep
 ```bash
 npm install
 cp .env.example .env        # fill in your Hedera testnet account (never commit .env)
-npm test                    # 7 tests: engine, diff, idempotency, 402→pay→settle, 422→no settle, outbox
+npm test                    # engine, diff, idempotency, payment flow, outbox and Cloudflare gateway checks
 
 PAYMENTS=off npm run dev    # local, nothing charged (runs are labelled unpaid-dev)
 npm run dev                 # payments on: needs AGENT_ACCOUNT_ID / AGENT_PRIVATE_KEY
@@ -67,6 +67,10 @@ MCP (Claude Desktop / Cursor), running on the buyer's machine:
 ```
 
 Publish ENS records: `npm run ens:records` prints the text records for each skill.
+
+## Cloudflare deployment
+
+Deploy through Workers Builds connected to this GitHub repository, using `npm run deploy:cloudflare` as the deploy command. The Worker routes to a Node 24 Container; D1 persists runs, buyer baselines and the HCS outbox across container restarts. See [deployment steps](docs/cloudflare-deployment.md) for account setup and runtime secrets. The current image supports HTTP skills; it does not include Chrome. Deployment must be completed in the account before a fixed public URL is available.
 
 ## Status
 - [x] Skill engine: declarative extract, checks, per-buyer diff. Live skill on hedera.com/blog.

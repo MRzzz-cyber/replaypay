@@ -5,12 +5,15 @@
  */
 import { loadConfig } from "./config.js";
 import { Store } from "./db.js";
+import { D1Store, d1OptionsFromEnv } from "./d1.js";
 import { hcsPublisher, startOutboxWorker } from "./hcs.js";
 import { buildFacilitator } from "./payments.js";
 import { createApp } from "./server.js";
 
 const cfg = loadConfig();
-const store = new Store(cfg.dbPath);
+const d1 = d1OptionsFromEnv();
+const store = d1 ? new D1Store(d1) : new Store(cfg.dbPath);
+if (store instanceof D1Store) await store.migrate();
 const facilitator = cfg.payments === "on" ? buildFacilitator(cfg) : undefined;
 const app = createApp({ cfg, store, facilitator });
 const publisher = hcsPublisher(cfg.hcsTopicId);
