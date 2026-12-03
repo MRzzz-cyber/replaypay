@@ -3,412 +3,534 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>ReplayPay — Prototype Board</title>
+<title>ReplayPay — Prototype v0.2</title>
+<link rel="preconnect" href="https://rsms.me/" />
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" />
 <style>
-  :root{
-    --bg:#0A0C0F; --panel:#111419; --panel2:#161A21; --line:#232934; --line2:#2E3542;
-    --text:#E9EDF2; --muted:#8B94A5; --dim:#5D6676;
-    --lime:#C8F542; --lime-d:#1F2A0B; --blue:#5B9DFF; --blue-d:#0E1D33;
-    --violet:#A78BFA; --violet-d:#1E1733; --red:#FF6B6B; --red-d:#2E1416; --amber:#FFC24B;
-    --r:14px; --mono: ui-monospace, "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
-    --sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, Segoe UI, sans-serif;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:#050607;color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;padding:48px 0 80px}
-  a{color:inherit;text-decoration:none}
-  .board-title{width:1440px;margin:0 auto 28px;display:flex;justify-content:space-between;align-items:flex-end;color:var(--muted)}
-  .board-title h1{font-size:28px;color:var(--text);letter-spacing:-.02em}
-  .frame-label{width:1440px;margin:56px auto 10px;color:var(--muted);font:500 13px var(--mono)}
-  .frame-label b{color:var(--lime);font-weight:600}
-  .frame{width:1440px;margin:0 auto;background:var(--bg);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-  /* ---------- shared ---------- */
-  .nav{height:64px;display:flex;align-items:center;gap:32px;padding:0 40px;border-bottom:1px solid var(--line)}
-  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em}
-  .logo i{width:26px;height:26px;border-radius:8px;background:conic-gradient(from 200deg,var(--lime),#7EE0A0,var(--blue),var(--lime));position:relative}
-  .logo i:after{content:"";position:absolute;inset:7px;border-radius:3px;background:var(--bg)}
-  .nav .links{display:flex;gap:24px;color:var(--muted)} .nav .links .on{color:var(--text)}
-  .nav .right{margin-left:auto;display:flex;gap:12px;align-items:center}
-  .pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);font:500 12px var(--mono);color:var(--muted);white-space:nowrap}
-  .pill.lime{border-color:#3B4A12;background:var(--lime-d);color:var(--lime)}
-  .pill.blue{border-color:#1D3A63;background:var(--blue-d);color:var(--blue)}
-  .pill.violet{border-color:#3A2D63;background:var(--violet-d);color:var(--violet)}
-  .pill.red{border-color:#5A2226;background:var(--red-d);color:var(--red)}
-  .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
-  .btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border-radius:10px;font-weight:600;border:1px solid var(--line2);background:var(--panel2)}
-  .btn.primary{background:var(--lime);color:#0B0E05;border-color:var(--lime)}
-  .btn.sm{height:32px;padding:0 12px;font-size:13px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
-  .mono{font-family:var(--mono)} .muted{color:var(--muted)} .dim{color:var(--dim)}
-  .h-xs{font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-  .kv{display:grid;grid-template-columns:150px 1fr;gap:10px 16px;font-size:13px}
-  .kv dt{color:var(--muted);font-family:var(--mono);font-size:12px} .kv dd{font-family:var(--mono);font-size:12.5px;word-break:break-all}
-  .code{background:#07090B;border:1px solid var(--line);border-radius:12px;padding:16px 18px;font:12.5px/1.7 var(--mono);color:#C9D1DC;white-space:pre;overflow:hidden}
-  .code .k{color:var(--blue)} .code .s{color:#9BE5A8} .code .n{color:var(--amber)} .code .c{color:var(--dim)}
-  .code .add{color:var(--lime)} .code .del{color:var(--red)}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th{text-align:left;font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding:10px 16px;border-bottom:1px solid var(--line)}
-  td{padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
-  tr:last-child td{border-bottom:0}
-  .link{color:var(--blue)}
-  .grid{display:grid;gap:20px}
-  /* ---------- landing ---------- */
-  .hero{padding:88px 40px 64px;display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center;
-        background:radial-gradient(800px 380px at 15% 0%,rgba(200,245,66,.10),transparent 60%),radial-gradient(700px 400px at 95% 30%,rgba(91,157,255,.10),transparent 60%)}
-  .hero h2{font-size:60px;line-height:1.02;letter-spacing:-.035em;font-weight:750}
-  .hero h2 em{font-style:normal;color:var(--lime)}
-  .hero p.lead{font-size:18px;color:var(--muted);margin:22px 0 30px;max-width:560px}
-  .flow{display:grid;gap:12px}
-  .step{display:grid;grid-template-columns:36px 1fr auto;gap:14px;align-items:center;padding:14px 16px}
-  .step .n{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:700 13px var(--mono);background:var(--panel2);border:1px solid var(--line2)}
-  .step.ok .n{background:var(--lime-d);color:var(--lime);border-color:#3B4A12}
-  .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line)}
-  .stat{padding:28px 40px;border-right:1px solid var(--line)} .stat:last-child{border-right:0}
-  .stat b{display:block;font-size:34px;letter-spacing:-.02em} .stat span{color:var(--muted);font-size:13px}
-  .how{padding:56px 40px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;border-top:1px solid var(--line)}
-  .how .card{padding:24px} .how h4{font-size:17px;margin:12px 0 6px}
-  .icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:700 16px var(--mono)}
-  /* ---------- directory ---------- */
-  .page{padding:32px 40px 40px}
-  .pagehead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
-  .pagehead h3{font-size:30px;letter-spacing:-.02em}
-  .search{display:flex;gap:12px;margin-bottom:20px}
-  .input{height:42px;flex:1;border:1px solid var(--line2);background:var(--panel);border-radius:10px;display:flex;align-items:center;padding:0 14px;color:var(--dim);font-family:var(--mono);font-size:13px}
-  .skills{grid-template-columns:repeat(3,1fr)}
-  .skill{padding:20px;display:grid;gap:14px}
-  .skill .top{display:flex;justify-content:space-between;align-items:flex-start}
-  .skill h5{font-size:16px} .ens{font:500 12.5px var(--mono);color:var(--blue)}
-  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .metric{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .metric b{display:block;font:600 15px var(--mono)} .metric span{font-size:11px;color:var(--dim)}
-  .bar{height:6px;border-radius:99px;background:var(--panel2);overflow:hidden} .bar i{display:block;height:100%;background:var(--lime);border-radius:99px}
-  /* ---------- detail ---------- */
-  .split{display:grid;grid-template-columns:1fr 520px;gap:24px}
-  .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px}
-  .tabs span{padding:10px 14px;color:var(--muted);font-weight:500} .tabs .on{color:var(--text);box-shadow:inset 0 -2px 0 var(--lime)}
-  .timeline{display:grid;gap:0}
-  .tl{display:grid;grid-template-columns:28px 1fr auto;gap:12px;padding:12px 0;align-items:start;position:relative}
-  .tl:before{content:"";position:absolute;left:13px;top:30px;bottom:-6px;width:2px;background:var(--line)}
-  .tl:last-child:before{display:none}
-  .tl .b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--mono);background:var(--panel2);border:1px solid var(--line2);z-index:1}
-  .tl.done .b{background:var(--lime);color:#0B0E05;border-color:var(--lime)}
-  .tl.pay .b{background:var(--violet);color:#120B24;border-color:var(--violet)}
-  .tl .t{font-weight:600} .tl .d{color:var(--muted);font-size:12.5px;font-family:var(--mono)}
-  .tl .ms{font:500 12px var(--mono);color:var(--dim)}
-  /* ---------- dashboard ---------- */
-  .kpis{grid-template-columns:repeat(5,1fr)}
-  .kpi{padding:18px 20px} .kpi b{display:block;font:650 26px var(--mono);letter-spacing:-.02em;margin-top:6px}
-  .kpi .delta{font:500 12px var(--mono);color:var(--lime)}
-  .chart{height:190px;display:flex;align-items:flex-end;gap:8px;padding:8px 4px 0}
-  .chart .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px}
-  .chart .rev{background:var(--lime);border-radius:4px 4px 0 0} .chart .cost{background:#3A2D63;border-radius:0 0 4px 4px}
-  .compare{display:grid;gap:14px}
-  .cmp-row{display:grid;grid-template-columns:150px 1fr 90px;gap:12px;align-items:center;font-size:13px}
-  .cmp-bar{height:22px;border-radius:6px;background:var(--panel2);overflow:hidden}
-  .cmp-bar i{display:block;height:100%;border-radius:6px}
-  .live{aspect-ratio:16/10;border-radius:12px;border:1px solid var(--line2);background:linear-gradient(180deg,#F4F5F7,#E8EAEE);position:relative;overflow:hidden}
-  .live .chrome{height:26px;background:#DADDE3;display:flex;align-items:center;gap:6px;padding:0 10px}
-  .live .chrome i{width:9px;height:9px;border-radius:50%;background:#B9BEC8}
-  .live .url{margin-left:8px;height:16px;flex:1;border-radius:4px;background:#fff;font:10px/16px var(--mono);color:#666;padding:0 8px}
-  .live .ln{height:9px;border-radius:3px;background:#C9CDD5;margin:10px 14px} .live .ln.hl{background:#C8F542;outline:2px solid #6E9A00}
-  .live .tag{position:absolute;right:10px;bottom:10px}
-  /* ---------- receipt ---------- */
-  .receipt{width:760px;margin:40px auto;padding:32px}
-  .stamp{display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1px dashed var(--line2);margin-bottom:22px}
-  .stamp .ok{width:48px;height:48px;border-radius:14px;background:var(--lime);color:#0B0E05;display:grid;place-items:center;font-weight:800;font-size:22px}
-  .stamp .bad{background:var(--red);color:#2A0A0C}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-  .note{font-size:12px;color:var(--dim);border-left:2px solid var(--line2);padding-left:12px;margin-top:18px}
+:root{
+  --board:#E9E9EC; --page:#FAFAFA; --tray:#F0F0F0; --tray2:#E8E8E8; --surface:#FFFFFF;
+  --ink:#171717; --text:#404040; --muted:#6B6B6B; --faint:#8F8F8F; --line:#ECECEC; --line2:#D9D9D9;
+  --blue:#0060E2; --blue-bg:#EAF2FF; --blue-ink:#0B4FB3;
+  --green:#12805C; --green-bg:#E7F6EF;
+  --violet:#6E56CF; --violet-bg:#F1EEFF;
+  --amber:#A35F00; --amber-bg:#FFF4E0;
+  --red:#C8312D; --red-bg:#FDECEC;
+  --gray-bg:#F2F2F3;
+  --shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04);
+  --shadow-up:0 0 0 1px var(--line),0 12px 32px -12px rgba(16,24,40,.18),0 2px 6px -2px rgba(16,24,40,.06);
+  --r:16px; --font:"Inter","InterVariable","PingFang SC","Microsoft YaHei",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@supports (font-variation-settings: normal){ :root{ --font:"InterVariable","Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif } }
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--board);color:var(--text);font-family:var(--font);font-size:13px;line-height:20px;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01","tnum";padding:56px 0 96px}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+.ink{color:var(--ink)} .muted{color:var(--muted)} .faint{color:var(--faint)}
+h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
+
+/* ---------- board ---------- */
+.board-head{width:1440px;margin:0 auto 8px;display:flex;justify-content:space-between;align-items:flex-end}
+.board-head h1{font-size:22px;font-weight:600}
+.label{width:1440px;margin:64px auto 12px;display:flex;gap:10px;align-items:center;color:var(--muted)}
+.label b{font:500 12px var(--mono);color:var(--ink);background:var(--surface);box-shadow:var(--shadow);border-radius:6px;padding:1px 7px}
+.frame{width:1440px;margin:0 auto;background:var(--page);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 30px 60px -30px rgba(16,24,40,.25)}
+
+/* ---------- primitives ---------- */
+.tray{background:var(--tray);border-radius:20px;padding:4px}
+.card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}
+.tray>.card{border-radius:16px}
+.foot{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 4px 0 16px;font-size:12.5px;color:var(--faint)}
+.foot .btn{margin-left:auto}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;background:var(--gray-bg);color:var(--muted)}
+.badge .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.blue{background:var(--blue-bg);color:var(--blue-ink)} .badge.green{background:var(--green-bg);color:var(--green)}
+.badge.violet{background:var(--violet-bg);color:var(--violet)} .badge.amber{background:var(--amber-bg);color:var(--amber)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.live .d{box-shadow:0 0 0 0 currentColor;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,128,92,.45)}70%{box-shadow:0 0 0 6px rgba(18,128,92,0)}100%{box-shadow:0 0 0 0 rgba(18,128,92,0)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;font-weight:500;font-size:13px;color:var(--ink);background:var(--surface);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgba(0,0,0,.05);white-space:nowrap}
+.btn.primary{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.ghost{background:transparent;box-shadow:none;color:var(--muted)}
+.btn.lg{height:40px;padding:0 16px;font-size:14px;border-radius:12px}
+.kbd{font:500 11px var(--mono);color:var(--faint);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 4px;background:var(--surface)}
+.pm{display:inline-block;border-radius:7px;flex:none;overflow:hidden}
+.pm svg{display:block}
+.row{display:flex;align-items:center;gap:10px}
+.sep{height:1px;background:var(--line);margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 4px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:12.5px;color:var(--ink);font-weight:500}
+.dotsep{width:3px;height:3px;border-radius:50%;background:var(--line2)}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+/* ---------- landing ---------- */
+.l-nav{height:64px;display:flex;align-items:center;gap:28px;padding:0 48px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15px;color:var(--ink);letter-spacing:-.02em}
+.l-nav .links{display:flex;gap:22px;color:var(--muted)}
+.l-nav .right{margin-left:auto;display:flex;gap:8px}
+.hero{position:relative;padding:72px 48px 0;text-align:center;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-120px -200px auto;height:720px;background:
+  radial-gradient(420px 300px at 30% 40%,rgba(160,190,255,.55),transparent 70%),
+  radial-gradient(380px 280px at 70% 35%,rgba(255,196,160,.55),transparent 70%),
+  radial-gradient(360px 260px at 52% 70%,rgba(200,170,255,.45),transparent 70%);filter:blur(30px);z-index:0}
+.hero>*{position:relative;z-index:1}
+.hero h2{font-size:62px;line-height:68px;font-weight:600;letter-spacing:-.034em;margin:18px auto 0;max-width:900px}
+.hero h2 .soft{color:#7A7A85}
+.hero p{font-size:17px;line-height:27px;color:var(--muted);max-width:640px;margin:20px auto 28px}
+.hero .ctas{display:flex;gap:10px;justify-content:center}
+.stage{margin:56px auto 0;width:1120px;position:relative}
+.stage .shot{background:rgba(255,255,255,.7);backdrop-filter:blur(12px);border-radius:24px;padding:8px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 40px 80px -30px rgba(16,24,40,.35)}
+.pill-run{position:absolute;left:50%;top:-22px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:999px;padding:6px 14px 6px 6px;box-shadow:var(--shadow-up);z-index:3;text-align:left}
+.pill-run .bar{width:120px;height:4px;border-radius:9px;background:var(--tray);overflow:hidden;position:relative}
+.pill-run .bar i{position:absolute;inset:0 30% 0 0;background:linear-gradient(90deg,#7DA7FF,#B49BFF);border-radius:9px}
+.trust{display:flex;justify-content:center;gap:40px;align-items:center;padding:36px 0 44px;color:var(--faint);font-weight:500;letter-spacing:-.01em}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0 48px 56px}
+.feat .card{padding:20px}
+.feat h4{font-size:15px;margin:14px 0 4px}
+.illu{height:150px;border-radius:12px;background:var(--tray);position:relative;overflow:hidden}
+
+/* ---------- app shell ---------- */
+.shell{display:grid;grid-template-columns:232px 1fr;min-height:880px;background:var(--tray)}
+.side{padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.ws{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;margin-bottom:10px}
+.ws .t{font-weight:500;color:var(--ink)}
+.nav-i{display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:9px;color:var(--muted);font-weight:500}
+.nav-i.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.nav-i svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav-i .c{margin-left:auto;font:500 11px var(--mono);color:var(--faint)}
+.side .grp{font-size:11.5px;color:var(--faint);padding:16px 10px 6px;font-weight:500}
+.side .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px}
+.main{margin:8px 8px 8px 0;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column}
+.topbar{height:52px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
+.crumb{display:flex;gap:8px;align-items:center;color:var(--muted)} .crumb b{color:var(--ink);font-weight:500}
+.topbar .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.content{padding:28px 32px;flex:1}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px}
+.ph h3{font-size:22px;line-height:28px;font-weight:600;letter-spacing:-.025em}
+.ph p{color:var(--muted);margin-top:2px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:var(--tray);border-radius:10px}
+.tabs span{height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:8px;color:var(--muted);font-weight:500}
+.tabs .on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+
+/* skills grid */
+.sk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sk{padding:16px;display:grid;gap:14px}
+.sk .hd{display:flex;gap:12px;align-items:flex-start}
+.sk .hd .t{font-size:14px;font-weight:500;color:var(--ink)}
+.sk .ens{font:500 12px var(--mono);color:var(--blue-ink)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);border-radius:12px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line)}
+.stats3>div{padding:10px 12px} .stats3>div+div{border-left:1px solid var(--line)}
+.stats3 b{display:block;font-size:15px;font-weight:500;color:var(--ink)} .stats3 span{font-size:11.5px;color:var(--faint)}
+.spark{height:28px;display:flex;align-items:flex-end;gap:2px}
+.spark i{flex:1;border-radius:2px;background:linear-gradient(180deg,#9DB8FF,#C9B6FF)}
+.drawer{border-left:1px solid var(--line);padding:24px;display:flex;flex-direction:column;gap:18px;background:var(--surface)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:8px 12px}
+.kv dt{color:var(--faint)} .kv dd{color:var(--ink);font-family:var(--mono);font-size:12px;word-break:break-all}
+
+/* trail */
+.trail{display:grid}
+.st{display:grid;grid-template-columns:24px 1fr auto;gap:12px;position:relative;padding:9px 0}
+.st:before{content:"";position:absolute;left:11px;top:31px;bottom:-9px;width:2px;background:var(--line)}
+.st:last-child:before{display:none}
+.st .i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;z-index:1;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--faint);font-size:11px}
+.st.ok .i{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px #BFE6D4;color:var(--green)}
+.st.pay .i{background:var(--violet-bg);box-shadow:inset 0 0 0 1.5px #D9D0FF;color:var(--violet)}
+.st.now .i{box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue)}
+.st.bad .i{background:var(--red-bg);box-shadow:inset 0 0 0 1.5px #F4C4C2;color:var(--red)}
+.st .t{color:var(--ink);font-weight:500} .st .s{color:var(--muted);font-size:12.5px}
+.st .tm{font:500 12px var(--mono);color:var(--faint);padding-top:2px}
+.sub{margin:8px 0 2px;display:grid;gap:4px}
+.callrow{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:10px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px}
+.callrow .k{font:500 12px var(--mono);color:var(--ink)} .callrow .v{color:var(--muted);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.callrow .tm{margin-left:auto}
+
+/* code / diff */
+.code{border-radius:12px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);font:12px/20px var(--mono);color:var(--text);padding:12px 14px;white-space:pre;overflow:hidden}
+.code .add{color:var(--green);background:var(--green-bg);display:block;margin:0 -14px;padding:0 14px}
+.code .del{color:var(--red);background:var(--red-bg);display:block;margin:0 -14px;padding:0 14px}
+.code .k{color:var(--violet)} .code .s{color:var(--blue-ink)} .code .c{color:var(--faint)}
+
+/* time split */
+.split{display:flex;gap:2px;height:22px;align-items:stretch}
+.split i{border-radius:4px}
+.legend{display:flex;gap:16px;margin-top:10px;color:var(--muted);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px} .legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+
+/* treasury */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{padding:16px}
+.kpi .v{font-size:28px;line-height:34px;font-weight:500;color:var(--ink);margin-top:6px;letter-spacing:-.03em}
+.kpi .v small{font-size:15px;color:var(--faint);font-weight:400;margin-left:3px}
+.kpi .chg{font-size:12px;margin-top:2px}
+.up{color:var(--green)} .dn{color:var(--red)}
+.meter{height:210px;display:flex;align-items:flex-end;gap:6px;padding-top:12px}
+.meter .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.meter .rv{border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#8FB0FF,#C3B2FF)}
+.meter .cs{border-radius:2px 2px 6px 6px;background:#FFD7B5}
+.meter .b.today .rv{background:linear-gradient(180deg,#5F8DFF,#9F86FF);box-shadow:0 0 0 3px rgba(95,141,255,.15)}
+.axis{display:flex;justify-content:space-between;color:var(--faint);font:500 11px var(--mono);margin-top:8px}
+.tok{display:grid;gap:12px}
+.tok .r{display:grid;grid-template-columns:140px 1fr 70px;gap:12px;align-items:center}
+.tok .bar{height:10px;border-radius:99px;background:var(--tray);overflow:hidden}
+.tok .bar i{display:block;height:100%;border-radius:99px}
+.ledger .li{display:grid;grid-template-columns:28px 1fr auto auto;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.ledger .li:last-child{border-bottom:0}
+.ledger .who{color:var(--ink);font-weight:500} .ledger .what{color:var(--muted);font-size:12.5px}
+.away{padding:16px;display:grid;gap:10px;background:linear-gradient(180deg,#FBFAFF,#fff)}
+.away .ln{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line)}
+
+/* paper */
+.papers{display:grid;grid-template-columns:1fr 1fr;gap:40px;padding:56px 96px 72px;background:
+  radial-gradient(500px 260px at 20% 0%,rgba(160,190,255,.35),transparent 70%),radial-gradient(500px 260px at 85% 10%,rgba(255,196,160,.35),transparent 70%),var(--page)}
+.paper{background:var(--surface);border-radius:18px;box-shadow:var(--shadow-up);padding:28px;position:relative}
+.paper .top{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:18px;border-bottom:1px dashed var(--line2);margin-bottom:18px}
+.paper .amt{font-size:34px;line-height:40px;font-weight:500;color:var(--ink);letter-spacing:-.035em;margin-top:4px}
+.paper .note{margin-top:18px;padding:10px 12px;border-radius:10px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-size:12px;line-height:18px}
+.stack-behind{position:absolute;inset:10px -10px -10px 10px;border-radius:18px;background:#F6F6F7;box-shadow:0 0 0 1px var(--line);z-index:-1}
+
+/* permission */
+.perm-wrap{padding:64px 0 72px;display:grid;grid-template-columns:520px 520px;gap:40px;justify-content:center;background:var(--page)}
+.perm{padding:20px;display:grid;gap:16px}
+.perm .ask{font-size:15px;line-height:22px;color:var(--ink);font-weight:500}
+.perm .what{display:grid;gap:6px}
+.perm .what .r{display:flex;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;background:var(--tray);border-radius:12px}
+.seg span{height:32px;display:grid;place-items:center;border-radius:9px;font-weight:500;color:var(--muted)}
+.seg .on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.folded{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface);box-shadow:var(--shadow)}
 </style>
 </head>
 <body>
 
-<div class="board-title">
-  <div>
-    <div class="h-xs">ETHGlobal Agentic Markets · Prototype v0.1 · 2026-12-03</div>
-    <h1>ReplayPay — UI 原型画板</h1>
-  </div>
-  <div class="mono">6 frames · 1440 × auto · Dark</div>
+<div class="board-head">
+  <div><div class="faint" style="font-weight:500">ETHGlobal Agentic Markets · Prototype v0.2 · light · inspired by affectUI</div><h1>ReplayPay — UI 原型画板</h1></div>
+  <div class="row faint"><span class="badge">6 frames</span><span class="badge">1440 wide</span><span class="badge">Inter · JetBrains Mono</span></div>
 </div>
 
-<!-- =============================== 01 LANDING =============================== -->
-<div class="frame-label"><b>01</b> · Landing（评委 / 开发者第一眼）</div>
+<!-- =============== 01 LANDING =============== -->
+<div class="label"><b>01</b>Landing · 评委第一眼</div>
 <div class="frame">
-  <div class="nav">
-    <div class="logo"><i></i>ReplayPay</div>
-    <div class="links"><span class="on">Overview</span><span>Skills</span><span>Treasury</span><span>Receipts</span><span>Docs</span></div>
-    <div class="right">
-      <span class="pill blue"><span class="dot"></span>replaypay.eth</span>
-      <span class="pill violet"><span class="dot"></span>hedera:testnet</span>
-      <a class="btn sm">Connect agent</a>
-    </div>
+  <div class="l-nav">
+    <div class="brand"><span class="pm" data-seed="replaypay" data-size="24"></span>ReplayPay</div>
+    <div class="links"><span>Skills</span><span>Treasury</span><span>Receipts</span><span>Docs</span></div>
+    <div class="right"><span class="btn ghost">GitHub</span><span class="btn">Publish a skill</span><span class="btn primary">Open app</span></div>
   </div>
   <div class="hero">
-    <div>
-      <span class="pill lime"><span class="dot"></span>Agent learns once · every agent replays for cents</span>
-      <h2 style="margin-top:20px">Web skills your<br/>agents can <em>buy.</em></h2>
-      <p class="lead">网页是给人设计的。ReplayPay 把「在某个网站完成一件事」编译成可验证、可重放的技能：Agent 通过 ENS 名字发现，用 x402 在 Hedera 上按次付费，2 秒拿到结构化结果、变化 diff 和链上收据。</p>
-      <div style="display:flex;gap:12px">
-        <a class="btn primary">Browse skills →</a>
-        <a class="btn">View live treasury</a>
-      </div>
-      <div class="code" style="margin-top:28px;font-size:12px"><span class="c"># any agent, zero signup</span>
-<span class="k">const</span> skill = <span class="k">await</span> resolve(<span class="s">"news.skills.replaypay.eth"</span>)
-<span class="k">const</span> res   = <span class="k">await</span> fetchWithPay(skill.url, { buyerRef })  <span class="c">// 402 → pay 0.1 ℏ → 200</span></div>
-    </div>
-    <div class="card flow" style="padding:18px">
-      <div class="h-xs" style="padding:4px 4px 6px">Live run · #1287</div>
-      <div class="card step ok"><div class="n">1</div><div><b>Resolve ENS</b><div class="muted mono" style="font-size:12px">news.skills.replaypay.eth → url, price, payTo</div></div><span class="pill">41 ms</span></div>
-      <div class="card step ok"><div class="n">2</div><div><b>HTTP 402 · quote</b><div class="muted mono" style="font-size:12px">0.1 ℏ → 0.0.71xxxx · feePayer 0.0.9185802</div></div><span class="pill">18 ms</span></div>
-      <div class="card step ok"><div class="n">3</div><div><b>Pay via x402</b><div class="muted mono" style="font-size:12px">settled · 0.0.82xx@1764…</div></div><span class="pill violet">3.1 s</span></div>
-      <div class="card step ok"><div class="n">4</div><div><b>Replay skill v1.2.0</b><div class="muted mono" style="font-size:12px">7 steps · 3 assertions passed · 0 LLM calls</div></div><span class="pill lime">1.4 s</span></div>
-      <div class="card step ok"><div class="n">5</div><div><b>Diff + receipt → HCS</b><div class="muted mono" style="font-size:12px">+2 new · ~1 changed · seq #5521</div></div><span class="pill">0.9 s</span></div>
-    </div>
-  </div>
-  <div class="stats">
-    <div class="stat"><b>−97%</b><span>tokens vs. agent browsing itself</span></div>
-    <div class="stat"><b>1.4 s</b><span>median replay (excl. payment)</span></div>
-    <div class="stat"><b>0</b><span>LLM calls on a verified replay</span></div>
-    <div class="stat"><b>100%</b><span>runs with an on-chain receipt</span></div>
-  </div>
-  <div class="how">
-    <div class="card"><div class="icon" style="background:var(--blue-d);color:var(--blue)">◎</div><h4>Discover by name</h4><p class="muted">每个技能一个 ENS 子名。端点、价格、收款账户、版本都写在 text records 里，买家不写死任何地址。</p></div>
-    <div class="card"><div class="icon" style="background:var(--violet-d);color:var(--violet)">ℏ</div><h4>Pay per run, not per hour</h4><p class="muted">x402 exact on Hedera：先报价、再付款、执行成功才结算。断言失败 = 不扣钱。</p></div>
-    <div class="card"><div class="icon" style="background:var(--lime-d);color:var(--lime)">✓</div><h4>Receipts you can check</h4><p class="muted">来源 URL、时间、结果哈希、付款交易写进 HCS。运营方签名声明，链上不可篡改。</p></div>
-  </div>
-</div>
+    <span class="badge blue"><span class="d"></span>Live on Hedera testnet · discoverable via ENS</span>
+    <h2>Web skills your agents can buy. <span class="soft">Learned once, replayed for cents.</span></h2>
+    <p>网页是给人设计的。ReplayPay 把「在某个网站完成一件事」编译成可验证、可重放的技能——Agent 凭一个 ENS 名字找到它，用 x402 按次付费，两秒拿回结构化结果、变化 diff 和链上收据。</p>
+    <div class="ctas"><span class="btn primary lg">Browse skills</span><span class="btn lg">See the live treasury</span></div>
 
-<!-- =============================== 02 DIRECTORY =============================== -->
-<div class="frame-label"><b>02</b> · Skill Directory（技能市场）</div>
-<div class="frame">
-  <div class="nav">
-    <div class="logo"><i></i>ReplayPay</div>
-    <div class="links"><span>Overview</span><span class="on">Skills</span><span>Treasury</span><span>Receipts</span><span>Docs</span></div>
-    <div class="right"><span class="pill violet"><span class="dot"></span>hedera:testnet</span><a class="btn sm primary">+ Publish skill</a></div>
-  </div>
-  <div class="page">
-    <div class="pagehead">
-      <div><div class="h-xs">*.skills.replaypay.eth</div><h3>Skills</h3></div>
-      <div class="muted mono">3 live · 1 draft · 1,287 paid runs</div>
-    </div>
-    <div class="search">
-      <div class="input">⌕ Search by ENS name, site or field…</div>
-      <span class="pill lime" style="height:42px;padding:0 14px">All</span><span class="pill" style="height:42px;padding:0 14px">News</span><span class="pill" style="height:42px;padding:0 14px">DeFi</span><span class="pill" style="height:42px;padding:0 14px">Governance</span>
-    </div>
-    <div class="grid skills">
-      <div class="card skill">
-        <div class="top"><div><h5>Hedera ecosystem headlines</h5><div class="ens">news.skills.replaypay.eth</div></div><span class="pill lime"><span class="dot"></span>live</span></div>
-        <p class="muted" style="font-size:13px">最新 20 条生态新闻：标题 / 链接 / 时间，返回相对上次的 diff。</p>
-        <div class="metrics"><div class="metric"><b>0.10 ℏ</b><span>per run</span></div><div class="metric"><b>98.7%</b><span>success</span></div><div class="metric"><b>1.4 s</b><span>median</span></div></div>
-        <div style="display:flex;justify-content:space-between;align-items:center"><span class="mono dim" style="font-size:12px">v1.2.0 · 812 runs · −97% tokens</span><a class="btn sm">Run →</a></div>
-      </div>
-      <div class="card skill">
-        <div class="top"><div><h5>SaucerSwap pool snapshot</h5><div class="ens">pools.skills.replaypay.eth</div></div><span class="pill lime"><span class="dot"></span>live</span></div>
-        <p class="muted" style="font-size:13px">指定交易对的 TVL、24h 量、费率；适合 DeFi Agent 做决策前置。</p>
-        <div class="metrics"><div class="metric"><b>0.15 ℏ</b><span>per run</span></div><div class="metric"><b>96.2%</b><span>success</span></div><div class="metric"><b>2.1 s</b><span>median</span></div></div>
-        <div style="display:flex;justify-content:space-between;align-items:center"><span class="mono dim" style="font-size:12px">v1.0.3 · 401 runs · −95% tokens</span><a class="btn sm">Run →</a></div>
-      </div>
-      <div class="card skill">
-        <div class="top"><div><h5>DAO proposal status</h5><div class="ens">gov.skills.replaypay.eth</div></div><span class="pill lime"><span class="dot"></span>live</span></div>
-        <p class="muted" style="font-size:13px">治理提案标题、状态、截止时间、票数；状态变化时只返回变化字段。</p>
-        <div class="metrics"><div class="metric"><b>0.08 ℏ</b><span>per run</span></div><div class="metric"><b>99.1%</b><span>success</span></div><div class="metric"><b>1.1 s</b><span>median</span></div></div>
-        <div style="display:flex;justify-content:space-between;align-items:center"><span class="mono dim" style="font-size:12px">v2.0.0 · 74 runs · −98% tokens</span><a class="btn sm">Run →</a></div>
-      </div>
-    </div>
-    <div class="card" style="margin-top:20px;padding:18px 20px;display:flex;align-items:center;gap:18px;border-style:dashed">
-      <div class="icon" style="background:var(--panel2);color:var(--muted)">+</div>
-      <div style="flex:1"><b>Request a skill</b><div class="muted" style="font-size:13px">告诉我们你的 Agent 需要哪个网站的哪些字段 —— 第一次由 Agent 学习，之后所有人按次重放。</div></div>
-      <span class="pill amber" style="color:var(--amber);border-color:#5A4518">bounty · P2</span>
-    </div>
-  </div>
-</div>
-
-<!-- =============================== 03 SKILL DETAIL =============================== -->
-<div class="frame-label"><b>03</b> · Skill Detail + Try it（付款 → 执行 → 结果）</div>
-<div class="frame">
-  <div class="nav">
-    <div class="logo"><i></i>ReplayPay</div>
-    <div class="links"><span>Overview</span><span class="on">Skills</span><span>Treasury</span><span>Receipts</span><span>Docs</span></div>
-    <div class="right"><span class="pill violet"><span class="dot"></span>hedera:testnet</span></div>
-  </div>
-  <div class="page">
-    <div class="muted mono" style="font-size:12px;margin-bottom:10px">Skills / news</div>
-    <div class="pagehead" style="margin-bottom:18px">
-      <div><h3>Hedera ecosystem headlines</h3><div class="ens" style="margin-top:4px">news.skills.replaypay.eth</div></div>
-      <div style="display:flex;gap:8px"><span class="pill lime"><span class="dot"></span>v1.2.0 verified</span><span class="pill">3 assertions</span><span class="pill">0 LLM calls</span></div>
-    </div>
-    <div class="split">
-      <div>
-        <div class="tabs"><span class="on">Overview</span><span>Steps</span><span>Schema</span><span>Versions</span><span>Runs</span></div>
-        <div class="grid" style="grid-template-columns:1fr 1fr">
-          <div class="card" style="padding:20px">
-            <div class="h-xs" style="margin-bottom:12px">ENS records · resolved live</div>
-            <dl class="kv">
-              <dt>url</dt><dd>https://api.replaypay.xyz/skills/news/run</dd>
-              <dt>x402.network</dt><dd>hedera:testnet</dd>
-              <dt>x402.payTo</dt><dd>0.0.71xxxx</dd>
-              <dt>x402.price</dt><dd>10000000 <span class="dim">tinybar · 0.1 ℏ</span></dd>
-              <dt>skill.version</dt><dd>1.2.0</dd>
-              <dt>agent-registration</dt><dd class="link">ERC-8004 #4421 ↗</dd>
-            </dl>
+    <div class="stage">
+      <div class="pill-run"><span class="pm" data-seed="dex-bot" data-size="28"></span>
+        <div><div class="ink" style="font-weight:500">dex-bot is buying <span class="mono" style="color:var(--blue-ink)">news.skills.replaypay.eth</span></div>
+        <div class="faint" style="font-size:12px">Replaying step 3 of 4 · 0.1 ℏ held · 0 LLM calls</div></div>
+        <div class="bar"><i></i></div></div>
+      <div class="shot">
+        <div class="card" style="display:grid;grid-template-columns:1fr 1fr;gap:0;overflow:hidden;text-align:left">
+          <div style="padding:28px 28px 24px">
+            <div class="row" style="margin-bottom:14px"><span class="faint" style="font-weight:500">Run #1287</span><span class="badge green"><span class="d"></span>Settled</span><span class="faint mono" style="margin-left:auto">4.6 s total</span></div>
+            <div class="trail">
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Resolved by name</div><div class="s">news.skills.replaypay.eth → endpoint, price, payTo</div></div><div class="tm">41 ms</div></div>
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Quoted 0.10 ℏ</div><div class="s">HTTP 402 · within buyer's 0.50 ℏ cap</div></div><div class="tm">18 ms</div></div>
+              <div class="st pay"><div class="i">ℏ</div><div><div class="t">Paid via x402</div><div class="s">settled on Hedera after the replay passed</div></div><div class="tm">3.1 s</div></div>
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Replayed skill v1.2.0</div><div class="s">4 steps · 3 assertions · no model in the loop</div></div><div class="tm">1.4 s</div></div>
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Receipt anchored on HCS</div><div class="s">seq #5521 · resultHash 9f2c…a71e</div></div><div class="tm">0.9 s</div></div>
+            </div>
           </div>
-          <div class="card" style="padding:20px">
-            <div class="h-xs" style="margin-bottom:12px">Output schema</div>
-            <div class="code" style="padding:12px 14px">{
-  <span class="k">"items"</span>: [{
-    <span class="k">"title"</span>: <span class="s">string</span>,
-    <span class="k">"url"</span>: <span class="s">string</span>,
-    <span class="k">"publishedAt"</span>: <span class="s">datetime</span>
-  }],
-  <span class="k">"diff"</span>: { added, removed, changed }
-}</div>
-          </div>
-          <div class="card" style="padding:20px;grid-column:1 / -1">
-            <div class="h-xs" style="margin-bottom:6px">Replay steps (compiled from 1 successful trajectory)</div>
-            <div class="timeline">
-              <div class="tl done"><div class="b">1</div><div><div class="t">open</div><div class="d">https://hedera.com/blog</div></div><div class="ms">620 ms</div></div>
-              <div class="tl done"><div class="b">2</div><div><div class="t">wait · network idle</div><div class="d">role=list name="Posts"</div></div><div class="ms">310 ms</div></div>
-              <div class="tl done"><div class="b">3</div><div><div class="t">extract · items[0..19]</div><div class="d">title ← heading · url ← link.href · publishedAt ← time</div></div><div class="ms">180 ms</div></div>
-              <div class="tl done"><div class="b">✓</div><div><div class="t">assert</div><div class="d">items.length ≥ 5 · every title non-empty · publishedAt ≤ now</div></div><div class="ms">4 ms</div></div>
+          <div style="padding:28px;background:var(--page);border-left:1px solid var(--line)">
+            <div class="row" style="margin-bottom:12px"><span class="ink" style="font-weight:500">What changed since your last run</span><span class="badge" style="margin-left:auto">+2 −1</span></div>
+            <div class="code"><span class="add">+ Hedera Council adds two members        09:12</span><span class="add">+ HashPack ships native x402 payments   08:40</span><span class="del">− Weekly recap #47                       Nov 26</span><span class="c">  17 headlines unchanged</span></div>
+            <div class="tok" style="margin-top:22px">
+              <div class="r"><span class="muted">Agent browsing itself</span><div class="bar"><i style="width:100%;background:#F2C4B8"></i></div><span class="mono ink">41.2k tok</span></div>
+              <div class="r"><span class="muted">Snapshot agent</span><div class="bar"><i style="width:46%;background:#F5DDB0"></i></div><span class="mono ink">18.9k tok</span></div>
+              <div class="r"><span class="ink" style="font-weight:500">ReplayPay replay</span><div class="bar"><i style="width:3%;background:#6F96FF"></i></div><span class="mono" style="color:var(--blue-ink)">1.2k tok</span></div>
             </div>
           </div>
         </div>
       </div>
-      <div class="card" style="padding:20px;align-self:start">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><b>Try it</b><span class="pill violet">buyer 0.0.82xxxx</span></div>
-        <div class="timeline" style="margin-bottom:14px">
-          <div class="tl done"><div class="b">1</div><div><div class="t">402 Payment Required</div><div class="d">0.1 ℏ → 0.0.71xxxx · max 0.5 ℏ ✓</div></div><div class="ms">18 ms</div></div>
-          <div class="tl pay"><div class="b">ℏ</div><div><div class="t">Paid · settled on Hedera</div><div class="d link">0.0.9185802@1764751503.2 ↗</div></div><div class="ms">3.1 s</div></div>
-          <div class="tl done"><div class="b">✓</div><div><div class="t">200 · replay ok</div><div class="d">receipt → HCS 0.0.73xxxx #5521</div></div><div class="ms">1.4 s</div></div>
-        </div>
-        <div class="code" style="font-size:12px"><span class="c">// diff since your last run (buyerRef: dex-bot-7)</span>
-<span class="add">+ "Hedera Council adds …"     2026-12-03 09:12</span>
-<span class="add">+ "HashPack ships x402 …"     2026-12-03 08:40</span>
-<span class="del">- "Weekly recap #47"          2026-11-26 10:00</span>
-<span class="dim">  17 unchanged</span></div>
-        <div style="display:flex;gap:10px;margin-top:14px"><a class="btn primary" style="flex:1;justify-content:center">Run again · 0.1 ℏ</a><a class="btn">Receipt ↗</a></div>
-      </div>
     </div>
+  </div>
+  <div class="trust"><span>Hedera</span><span class="dotsep"></span><span>ENS</span><span class="dotsep"></span><span>x402</span><span class="dotsep"></span><span>Kernel</span><span class="dotsep"></span><span>agent-browser</span></div>
+  <div class="feat">
+    <div class="tray"><div class="card" style="padding:16px">
+      <div class="illu" id="illu-ens"></div>
+      <h4>Found by name, not by config</h4><p class="muted">每个技能是一个 ENS 子名，端点、价格、收款账户与版本都写在记录里。改一条记录，所有买家下一次调用就走新版本。</p></div></div>
+    <div class="tray"><div class="card" style="padding:16px">
+      <div class="illu" style="display:grid;place-items:center">
+        <div style="display:grid;gap:6px;width:250px">
+          <div class="callrow" style="background:#fff"><span class="k">402</span><span class="v">0.10 ℏ to 0.0.71…</span><span class="badge">quote</span></div>
+          <div class="callrow" style="background:#fff"><span class="k">ℏ</span><span class="v">signed by buyer</span><span class="badge violet">held</span></div>
+          <div class="callrow" style="background:#fff"><span class="k">200</span><span class="v">replay passed</span><span class="badge green">settled</span></div>
+        </div></div>
+      <h4>Pay per run — only if it worked</h4><p class="muted">x402 on Hedera：先报价、再签名，技能断言通过才结算。网站改版导致失败？不扣钱，也绝不拿旧数据充数。</p></div></div>
+    <div class="tray"><div class="card" style="padding:16px">
+      <div class="illu" style="display:grid;place-items:center">
+        <div style="width:230px;background:#fff;border-radius:12px;box-shadow:var(--shadow-up);padding:14px;transform:rotate(-3deg)">
+          <div class="row"><span class="badge green">✓ Receipt</span><span class="faint mono" style="margin-left:auto">#5521</span></div>
+          <div class="sep" style="margin:10px 0;border-top:1px dashed var(--line2);background:none"></div>
+          <div class="mono faint" style="line-height:18px">source hedera.com/blog<br/>hash 9f2c…a71e<br/>tx 0.0.9185802@1764…</div></div></div>
+      <h4>Receipts anyone can check</h4><p class="muted">来源、时间、结果哈希和付款交易写进 Hedera HCS。运营方签名、链上不可篡改——并诚实说明它不是 zkTLS。</p></div></div>
   </div>
 </div>
 
-<!-- =============================== 04 TREASURY =============================== -->
-<div class="frame-label"><b>04</b> · Agent Treasury（自负盈亏 · 评委核账）</div>
+<!-- =============== 02 SKILLS (app) =============== -->
+<div class="label"><b>02</b>App · Skills（技能目录 + 右侧详情）</div>
 <div class="frame">
-  <div class="nav">
-    <div class="logo"><i></i>ReplayPay</div>
-    <div class="links"><span>Overview</span><span>Skills</span><span class="on">Treasury</span><span>Receipts</span><span>Docs</span></div>
-    <div class="right"><span class="pill lime"><span class="dot"></span>agent online</span><span class="pill">0.0.71xxxx ↗ HashScan</span></div>
-  </div>
-  <div class="page">
-    <div class="pagehead"><div><div class="h-xs">Autonomous agent · replaypay.eth</div><h3>Treasury</h3></div><div style="display:flex;gap:8px"><span class="pill">24h</span><span class="pill lime">Since launch</span></div></div>
-    <div class="grid kpis">
-      <div class="card kpi"><span class="muted">Balance</span><b>142.6 ℏ</b><span class="delta">runway 38 days</span></div>
-      <div class="card kpi"><span class="muted">External revenue</span><b>128.7 ℏ</b><span class="delta">1,287 runs · 9 payers</span></div>
-      <div class="card kpi"><span class="muted">Costs (on-chain)</span><b>11.2 ℏ</b><span class="delta" style="color:var(--violet)">inference + data</span></div>
-      <div class="card kpi"><span class="muted">Costs (off-chain)</span><b>$0.41</b><span class="delta" style="color:var(--muted)">browser compute</span></div>
-      <div class="card kpi" style="border-color:#3B4A12;background:linear-gradient(180deg,var(--lime-d),var(--panel))"><span class="muted">Net margin</span><b style="color:var(--lime)">91.3%</b><span class="delta">excl. self-funded tx</span></div>
-    </div>
-    <div class="grid" style="grid-template-columns:1.35fr 1fr;margin-top:20px">
-      <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between"><b>Revenue vs. cost</b><div style="display:flex;gap:12px;font-size:12px" class="muted"><span><i style="display:inline-block;width:10px;height:10px;background:var(--lime);border-radius:2px"></i> revenue</span><span><i style="display:inline-block;width:10px;height:10px;background:#3A2D63;border-radius:2px"></i> cost</span></div></div>
-        <div class="chart">
-          <div class="col"><div class="rev" style="height:40px"></div><div class="cost" style="height:8px"></div></div>
-          <div class="col"><div class="rev" style="height:62px"></div><div class="cost" style="height:9px"></div></div>
-          <div class="col"><div class="rev" style="height:55px"></div><div class="cost" style="height:6px"></div></div>
-          <div class="col"><div class="rev" style="height:88px"></div><div class="cost" style="height:12px"></div></div>
-          <div class="col"><div class="rev" style="height:104px"></div><div class="cost" style="height:10px"></div></div>
-          <div class="col"><div class="rev" style="height:96px"></div><div class="cost" style="height:14px"></div></div>
-          <div class="col"><div class="rev" style="height:131px"></div><div class="cost" style="height:11px"></div></div>
-          <div class="col"><div class="rev" style="height:150px"></div><div class="cost" style="height:13px"></div></div>
+  <div class="shell">
+    <aside class="side" id="side-skills"></aside>
+    <div class="main">
+      <div class="topbar"><div class="crumb"><span>replaypay.eth</span><span>/</span><b>Skills</b></div>
+        <div class="right"><span class="btn ghost">Search <span class="kbd">⌘K</span></span><span class="btn primary">+ Publish skill</span></div></div>
+      <div style="display:grid;grid-template-columns:1fr 420px;flex:1">
+        <div class="content">
+          <div class="ph"><div><h3>Skills</h3><p>每个技能都是 <span class="mono" style="color:var(--blue-ink)">*.skills.replaypay.eth</span> 下的一个名字</p></div>
+            <div class="tabs"><span class="on">All 4</span><span>News</span><span>DeFi</span><span>Governance</span></div></div>
+          <div class="sk-grid">
+            <div class="tray" style="background:var(--tray2)"><div class="card sk">
+              <div class="hd"><span class="pm" data-seed="news" data-size="36"></span><div style="flex:1"><div class="t">Hedera ecosystem headlines</div><div class="ens">news.skills.replaypay.eth</div></div><span class="badge green live"><span class="d"></span>Live</span></div>
+              <div class="stats3"><div><b class="num">0.10 ℏ</b><span>per run</span></div><div><b class="num">98.7%</b><span>pass rate</span></div><div><b class="num">1.4 s</b><span>median</span></div></div>
+              <div class="spark" data-spark="4,6,5,8,7,9,12,10,14,13,15,18,16,19"></div></div>
+              <div class="foot">v1.2.0 · 812 paid runs <span class="badge blue" style="margin-left:auto">Selected</span></div></div>
+            <div class="tray"><div class="card sk">
+              <div class="hd"><span class="pm" data-seed="pools" data-size="36"></span><div style="flex:1"><div class="t">SaucerSwap pool snapshot</div><div class="ens">pools.skills.replaypay.eth</div></div><span class="badge green live"><span class="d"></span>Live</span></div>
+              <div class="stats3"><div><b class="num">0.15 ℏ</b><span>per run</span></div><div><b class="num">96.2%</b><span>pass rate</span></div><div><b class="num">2.1 s</b><span>median</span></div></div>
+              <div class="spark" data-spark="2,3,3,5,4,6,6,8,7,9,8,10,11,12"></div></div>
+              <div class="foot">v1.0.3 · 401 paid runs <span class="btn" style="height:28px">Run</span></div></div>
+            <div class="tray"><div class="card sk">
+              <div class="hd"><span class="pm" data-seed="gov" data-size="36"></span><div style="flex:1"><div class="t">DAO proposal status</div><div class="ens">gov.skills.replaypay.eth</div></div><span class="badge green live"><span class="d"></span>Live</span></div>
+              <div class="stats3"><div><b class="num">0.08 ℏ</b><span>per run</span></div><div><b class="num">99.1%</b><span>pass rate</span></div><div><b class="num">1.1 s</b><span>median</span></div></div>
+              <div class="spark" data-spark="1,1,2,2,3,2,4,3,5,4,4,6,5,7"></div></div>
+              <div class="foot">v2.0.0 · 74 paid runs <span class="btn" style="height:28px">Run</span></div></div>
+            <div class="tray"><div class="card sk">
+              <div class="hd"><span class="pm" data-seed="grants" data-size="36"></span><div style="flex:1"><div class="t">Grant program deadlines</div><div class="ens">grants.skills.replaypay.eth</div></div><span class="badge amber"><span class="d"></span>Repairing</span></div>
+              <div class="stats3"><div><b class="num">0.12 ℏ</b><span>per run</span></div><div><b class="num">71.0%</b><span>pass rate</span></div><div><b class="num">—</b><span>paused</span></div></div>
+              <div class="spark" data-spark="5,6,6,7,6,5,4,3,2,1,1,0,0,0"></div></div>
+              <div class="foot">Site changed · buyers aren't charged <span class="btn" style="height:28px">View fix</span></div></div>
+          </div>
         </div>
-        <div class="mono dim" style="display:flex;justify-content:space-between;font-size:11px;margin-top:8px"><span>Dec 3 12:00</span><span>18:00</span><span>Dec 4 00:00</span><span>06:00</span><span>now</span></div>
-      </div>
-      <div class="card" style="padding:20px">
-        <b>Why agents pay us</b><div class="muted" style="font-size:12.5px;margin:4px 0 16px">Same task · same page · measured</div>
-        <div class="compare">
-          <div class="cmp-row"><span class="muted">Screenshot agent</span><div class="cmp-bar"><i style="width:100%;background:#4A2A2D"></i></div><span class="mono">41.2k tok</span></div>
-          <div class="cmp-row"><span class="muted">A11y snapshot agent</span><div class="cmp-bar"><i style="width:46%;background:#4A3F1F"></i></div><span class="mono">18.9k tok</span></div>
-          <div class="cmp-row"><span style="color:var(--lime)">ReplayPay replay</span><div class="cmp-bar"><i style="width:3%;background:var(--lime)"></i></div><span class="mono" style="color:var(--lime)">1.2k tok</span></div>
+        <div class="drawer">
+          <div class="row"><span class="pm" data-seed="news" data-size="44"></span><div><div class="ink" style="font-size:15px;font-weight:500">Hedera ecosystem headlines</div><div class="mono" style="color:var(--blue-ink)">news.skills.replaypay.eth</div></div></div>
+          <div class="tabs" style="align-self:start"><span class="on">Records</span><span>Steps</span><span>Runs</span><span>Versions</span></div>
+          <div><div class="faint" style="font-weight:500;margin-bottom:10px">ENS text records · resolved just now</div>
+          <dl class="kv">
+            <dt>url</dt><dd>replaypay.xyz/skills/news/run</dd>
+            <dt>x402.network</dt><dd>hedera:testnet</dd>
+            <dt>x402.payTo</dt><dd>0.0.71xxxx</dd>
+            <dt>x402.price</dt><dd>10000000 <span class="faint">tinybar</span></dd>
+            <dt>skill.version</dt><dd>1.2.0</dd>
+            <dt>agent-registration</dt><dd style="color:var(--blue-ink)">ERC-8004 #4421 ↗</dd>
+          </dl></div>
+          <div class="sep"></div>
+          <div><div class="faint" style="font-weight:500;margin-bottom:8px">Recent buyers</div>
+            <div style="display:grid;gap:8px">
+              <div class="row"><span class="pm" data-seed="dex-bot" data-size="24"></span><span class="ink" style="font-weight:500">dex-bot</span><span class="faint">· team Lumen</span><span class="mono faint" style="margin-left:auto">2m ago</span></div>
+              <div class="row"><span class="pm" data-seed="news-trader" data-size="24"></span><span class="ink" style="font-weight:500">news-trader</span><span class="faint">· team Orbit</span><span class="mono faint" style="margin-left:auto">5m ago</span></div>
+              <div class="row"><span class="pm" data-seed="treasury-agent" data-size="24"></span><span class="ink" style="font-weight:500">treasury-agent</span><span class="faint">· team Kite</span><span class="mono faint" style="margin-left:auto">18m ago</span></div>
+            </div></div>
+          <div style="margin-top:auto" class="tray"><div class="card" style="padding:14px">
+            <div class="faint" style="font-weight:500;margin-bottom:8px">Call it from any agent</div>
+            <div class="code" style="font-size:11.5px"><span class="k">const</span> s = <span class="k">await</span> resolve(<span class="s">"news.skills.replaypay.eth"</span>)
+<span class="k">const</span> r = <span class="k">await</span> payFetch(s.url, { buyerRef })</div></div>
+            <div class="foot">x402 · Hedera · no signup <span class="btn primary" style="height:28px">Try for 0.1 ℏ</span></div></div>
         </div>
-        <div class="h-xs" style="margin:18px 0 8px">Adaptive pricing</div>
-        <div style="display:flex;justify-content:space-between;font-size:13px"><span class="muted">Pool utilization</span><span class="mono">3 / 5</span></div>
-        <div class="bar" style="margin:6px 0 12px"><i style="width:60%"></i></div>
-        <div style="display:flex;justify-content:space-between;font-size:13px"><span class="muted">Price multiplier</span><span class="mono" style="color:var(--amber)">×1.20</span></div>
-      </div>
-    </div>
-    <div class="grid" style="grid-template-columns:1.35fr 1fr;margin-top:20px">
-      <div class="card">
-        <div style="padding:16px 20px;display:flex;justify-content:space-between"><b>Public ledger</b><span class="mono muted" style="font-size:12px">HCS topic 0.0.73xxxx ↗</span></div>
-        <table>
-          <tr><th>Time</th><th>Type</th><th>Counterparty</th><th>Amount</th><th>Ref</th><th>Tx</th></tr>
-          <tr><td class="mono">18:42:07</td><td><span class="pill lime">revenue</span></td><td class="mono">dex-bot · 0.0.82xx</td><td class="mono">+0.10 ℏ</td><td class="mono dim">run #1287</td><td class="link mono">↗</td></tr>
-          <tr><td class="mono">18:41:55</td><td><span class="pill violet">cost</span></td><td class="mono">llm.x402 · 0.0.66xx</td><td class="mono">−0.03 ℏ</td><td class="mono dim">self-heal v1.2.0</td><td class="link mono">↗</td></tr>
-          <tr><td class="mono">18:39:12</td><td><span class="pill lime">revenue</span></td><td class="mono">news-trader · 0.0.79xx</td><td class="mono">+0.10 ℏ</td><td class="mono dim">run #1286</td><td class="link mono">↗</td></tr>
-          <tr><td class="mono">18:37:40</td><td><span class="pill red">no charge</span></td><td class="mono">dex-bot · 0.0.82xx</td><td class="mono">0</td><td class="mono dim">assert failed #1285</td><td class="link mono">↗</td></tr>
-          <tr><td class="mono">18:30:02</td><td><span class="pill">excluded</span></td><td class="mono">builder · 0.0.71xx</td><td class="mono dim">+5.00 ℏ</td><td class="mono dim">self-funding</td><td class="link mono">↗</td></tr>
-        </table>
-      </div>
-      <div class="card" style="padding:20px">
-        <div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>Live view · run #1288</b><span class="pill red"><span class="dot"></span>REC</span></div>
-        <div class="live"><div class="chrome"><i></i><i></i><i></i><div class="url">hedera.com/blog</div></div>
-          <div class="ln" style="width:40%;height:14px;margin-top:16px"></div><div class="ln hl" style="width:78%"></div><div class="ln" style="width:70%"></div><div class="ln hl" style="width:82%"></div><div class="ln" style="width:64%"></div><div class="ln" style="width:75%"></div>
-          <span class="pill lime tag">step 3/4 · extract</span></div>
-        <div class="mono dim" style="font-size:12px;margin-top:10px">Kernel browser · headless · 2 vCPU · standby after idle</div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- =============================== 05 RECEIPT =============================== -->
-<div class="frame-label"><b>05</b> · Run Receipt（可核验收据 · 分享给下游 Agent）</div>
-<div class="frame" style="background:radial-gradient(700px 300px at 50% 0%,rgba(200,245,66,.07),transparent 70%),var(--bg)">
-  <div class="card receipt">
-    <div class="stamp"><div class="ok">✓</div><div style="flex:1"><div class="h-xs">Receipt · run #1287</div><div style="font-size:22px;font-weight:700">Replay succeeded · charged 0.10 ℏ</div></div><span class="pill lime">signed by replaypay.eth</span></div>
-    <div class="two">
-      <dl class="kv">
-        <dt>skill</dt><dd>news.skills.replaypay.eth</dd>
-        <dt>version</dt><dd>1.2.0</dd>
-        <dt>source</dt><dd>https://hedera.com/blog</dd>
-        <dt>fetchedAt</dt><dd>2026-12-04T10:42:06Z</dd>
-        <dt>resultHash</dt><dd>sha256:9f2c…a71e</dd>
-      </dl>
-      <dl class="kv">
-        <dt>buyer</dt><dd>0.0.82xxxx</dd>
-        <dt>payment tx</dt><dd class="link">0.0.9185802@1764…503 ↗</dd>
-        <dt>HCS seq</dt><dd class="link">0.0.73xxxx #5521 ↗</dd>
-        <dt>assertions</dt><dd>3 / 3 passed</dd>
-        <dt>LLM calls</dt><dd>0</dd>
-      </dl>
-    </div>
-    <p class="note">收据证明：运营方在该时间声明从 source 得到哈希为 resultHash 的结果，且记录写入 HCS 后不可篡改。它不是 zkTLS 证明，不证明网页渲染内容本身。</p>
-  </div>
-</div>
-
-<!-- =============================== 06 FAILURE =============================== -->
-<div class="frame-label"><b>06</b> · Failure State（断言失败 · 不扣钱）</div>
+<!-- =============== 03 RUN DETAIL =============== -->
+<div class="label"><b>03</b>App · Run detail（一次付费调用的全过程）</div>
 <div class="frame">
-  <div class="card receipt" style="border-color:#5A2226">
-    <div class="stamp"><div class="ok bad">!</div><div style="flex:1"><div class="h-xs">Receipt · run #1285</div><div style="font-size:22px;font-weight:700">Site changed · you were not charged</div></div><span class="pill red">0 ℏ</span></div>
-    <div class="two">
-      <div class="timeline">
-        <div class="tl done"><div class="b">1</div><div><div class="t">open</div><div class="d">hedera.com/blog</div></div><div class="ms">ok</div></div>
-        <div class="tl done"><div class="b">2</div><div><div class="t">wait</div><div class="d">role=list "Posts"</div></div><div class="ms">ok</div></div>
-        <div class="tl"><div class="b" style="background:var(--red);color:#2A0A0C;border-color:var(--red)">✕</div><div><div class="t">assert items.length ≥ 5</div><div class="d">got 0 · selector moved</div></div><div class="ms" style="color:var(--red)">fail</div></div>
-      </div>
-      <div>
-        <div class="code" style="font-size:12px">{
-  <span class="k">"status"</span>: <span class="s">"failed"</span>,
-  <span class="k">"failedStep"</span>: <span class="n">3</span>,
-  <span class="k">"reason"</span>: <span class="s">"assertion_failed"</span>,
-  <span class="k">"charged"</span>: <span class="n">false</span>,
-  <span class="k">"staleDataReturned"</span>: <span class="n">false</span>
-}</div>
-        <div style="display:flex;gap:10px;margin-top:14px"><a class="btn sm">Notify me when v1.2.1 ships</a><a class="btn sm">Report</a></div>
+  <div class="shell">
+    <aside class="side" id="side-runs"></aside>
+    <div class="main">
+      <div class="topbar"><div class="crumb"><span>replaypay.eth</span><span>/</span><span>Runs</span><span>/</span><b>#1287</b></div>
+        <div class="right"><span class="badge green"><span class="d"></span>Settled · 0.10 ℏ</span><span class="btn">Open receipt</span></div></div>
+      <div class="content" style="display:grid;grid-template-columns:1fr 440px;gap:28px">
+        <div>
+          <div class="ph" style="margin-bottom:16px"><div><h3>dex-bot ran news.skills.replaypay.eth</h3><p>Today 18:42 · buyer 0.0.82xxxx · skill v1.2.0</p></div></div>
+          <div class="tray"><div class="card" style="padding:18px 18px 10px">
+            <div class="trail">
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Resolve ENS name</div><div class="s">Read 6 text records from Sepolia</div></div><div class="tm">41 ms</div></div>
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Quote · HTTP 402</div><div class="s">0.10 ℏ · payTo 0.0.71xxxx · feePayer 0.0.9185802</div></div><div class="tm">18 ms</div></div>
+              <div class="st pay"><div class="i">ℏ</div><div><div class="t">Payment held by x402</div><div class="s">Buyer signed a TransferTransaction · verified, not yet settled</div></div><div class="tm">0.6 s</div></div>
+              <div class="st ok"><div class="i">✓</div><div style="min-width:0"><div class="t">Replay · 4 steps, 0 model calls</div>
+                <div class="sub">
+                  <div class="callrow"><span class="k">open</span><span class="v">https://hedera.com/blog</span><span class="tm mono faint">620 ms</span></div>
+                  <div class="callrow"><span class="k">wait</span><span class="v">role=list "Posts" · network idle</span><span class="tm mono faint">310 ms</span></div>
+                  <div class="callrow"><span class="k">extract</span><span class="v">items[0..19] → title · url · publishedAt</span><span class="tm mono faint">180 ms</span></div>
+                  <div class="callrow"><span class="k">assert</span><span class="v">≥ 5 items · titles non-empty · dates ≤ now</span><span class="badge green" style="margin-left:auto">3/3</span></div>
+                </div></div><div class="tm">1.4 s</div></div>
+              <div class="st pay"><div class="i">ℏ</div><div><div class="t">Settled on Hedera</div><div class="s" style="color:var(--blue-ink)">0.0.9185802@1764751503.2 ↗ HashScan</div></div><div class="tm">2.5 s</div></div>
+              <div class="st ok"><div class="i">✓</div><div><div class="t">Receipt written to HCS</div><div class="s">topic 0.0.73xxxx · seq #5521</div></div><div class="tm">0.9 s</div></div>
+            </div></div>
+            <div class="foot">Total 4.6 s · 1.2k tokens on the buyer side</div></div>
+        </div>
+        <div style="display:grid;gap:16px;align-content:start">
+          <div class="tray"><div class="card" style="padding:16px">
+            <div class="row" style="margin-bottom:12px"><span class="ink" style="font-weight:500">Where the 4.6 s went</span><span class="mono faint" style="margin-left:auto">4.6 s</span></div>
+            <div class="split"><i style="flex:.06;background:#D5DBE6"></i><i style="flex:.13;background:#C3B2FF"></i><i style="flex:.30;background:#8FB0FF"></i><i style="flex:.54;background:#C3B2FF;opacity:.7"></i><i style="flex:.2;background:#FFD7B5"></i></div>
+            <div class="legend"><span><i style="background:#D5DBE6"></i>resolve</span><span><i style="background:#C3B2FF"></i>payment</span><span><i style="background:#8FB0FF"></i>replay</span><span><i style="background:#FFD7B5"></i>receipt</span></div></div></div>
+          <div class="tray"><div class="card" style="padding:16px">
+            <div class="row" style="margin-bottom:10px"><span class="ink" style="font-weight:500">Result</span><span class="badge" style="margin-left:auto">20 items</span><span class="badge green">+2</span><span class="badge red">−1</span></div>
+            <div class="code"><span class="add">+ Hedera Council adds two members    09:12</span><span class="add">+ HashPack ships native x402         08:40</span><span class="del">− Weekly recap #47                   Nov 26</span><span class="c">  17 unchanged</span></div></div>
+            <div class="foot">diff is relative to buyerRef <span class="mono">dex-bot-7</span></div></div>
+          <div class="tray"><div class="card" style="padding:16px">
+            <div class="ink" style="font-weight:500;margin-bottom:10px">Money</div>
+            <dl class="kv"><dt>Buyer paid</dt><dd>0.100 ℏ</dd><dt>Network fee</dt><dd>0.000 ℏ <span class="faint">facilitator</span></dd><dt>Browser cost</dt><dd>$0.0001 <span class="faint">off-chain</span></dd><dt>Margin</dt><dd style="color:var(--green)">≈ 99%</dd></dl></div></div>
+        </div>
       </div>
     </div>
-    <p class="note">绝不拿旧数据充当新数据。技能作者收到修复任务；修复后 ENS 记录 skill.version 自动更新，买家下次调用即用新版本。</p>
   </div>
 </div>
 
+<!-- =============== 04 TREASURY =============== -->
+<div class="label"><b>04</b>App · Treasury（自负盈亏 · 给评委核账）</div>
+<div class="frame">
+  <div class="shell">
+    <aside class="side" id="side-treasury"></aside>
+    <div class="main">
+      <div class="topbar"><div class="crumb"><span>replaypay.eth</span><span>/</span><b>Treasury</b></div>
+        <div class="right"><span class="badge green live"><span class="d"></span>Agent online</span><span class="btn">0.0.71xxxx ↗ HashScan</span></div></div>
+      <div class="content">
+        <div class="ph"><div><h3>Treasury</h3><p>The agent pays its own way. Every number links to a transaction.</p></div><div class="tabs"><span>24 h</span><span class="on">Since launch</span></div></div>
+        <div class="kpis">
+          <div class="tray"><div class="card kpi"><div class="muted">Balance</div><div class="v num">142.6<small>ℏ</small></div><div class="chg muted">runway ≈ 38 days</div></div></div>
+          <div class="tray"><div class="card kpi"><div class="muted">Revenue from others</div><div class="v num">128.7<small>ℏ</small></div><div class="chg up">↑ 1,287 runs · 9 payers</div></div></div>
+          <div class="tray"><div class="card kpi"><div class="muted">Spent on its own inputs</div><div class="v num">11.2<small>ℏ</small></div><div class="chg muted">inference + data, on-chain</div></div></div>
+          <div class="tray"><div class="card kpi"><div class="muted">Net margin</div><div class="v num">91.3<small>%</small></div><div class="chg up">↑ 2.1 pts this week</div></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:12px">
+          <div class="tray"><div class="card" style="padding:18px">
+            <div class="row"><span class="ink" style="font-weight:500">Revenue and cost per day</span><span class="badge blue" style="margin-left:auto"><span class="d"></span>Real-time</span></div>
+            <div class="meter" id="meter"></div>
+            <div class="axis"><span>Dec 3</span><span>Dec 4</span><span>Dec 5</span><span>Dec 6</span><span>Today</span></div></div>
+            <div class="foot"><span class="legend" style="margin:0"><span><i style="background:#A6A0FF"></i>revenue</span><span><i style="background:#FFD7B5"></i>cost</span></span></div></div>
+          <div class="tray"><div class="card away">
+            <div class="row"><span class="ink" style="font-weight:500">While you were away</span><span class="faint" style="margin-left:auto">6 h</span></div>
+            <div class="ln"><span class="badge green">+23</span><span class="ink">paid runs from 4 teams</span><span class="mono faint" style="margin-left:auto">+2.3 ℏ</span></div>
+            <div class="ln"><span class="badge red">1</span><span class="ink">run failed · grants site changed</span><span class="mono faint" style="margin-left:auto">not charged</span></div>
+            <div class="ln"><span class="badge amber">×1.2</span><span class="ink">price raised · pool 4 of 5 busy</span><span class="mono faint" style="margin-left:auto">auto</span></div>
+            <div class="ln"><span class="badge violet">−0.03</span><span class="ink">paid an LLM to repair a step</span><span class="mono faint" style="margin-left:auto">x402</span></div>
+          </div><div class="foot">All four are on HCS topic 0.0.73xxxx <span class="btn" style="height:28px">Review</span></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:12px">
+          <div class="tray"><div class="card" style="padding:8px 16px">
+            <div class="row" style="padding:10px 4px 6px"><span class="ink" style="font-weight:500">Public ledger</span><span class="mono faint" style="margin-left:auto">HCS 0.0.73xxxx ↗</span></div>
+            <div class="ledger">
+              <div class="li"><span class="pm" data-seed="dex-bot" data-size="28"></span><div><div class="who">dex-bot paid for news</div><div class="what">run #1287 · team Lumen</div></div><span class="badge green">revenue</span><span class="mono ink">+0.10 ℏ</span></div>
+              <div class="li"><span class="pm" data-seed="llm-x402" data-size="28"></span><div><div class="who">Paid llm.x402 for a repair</div><div class="what">grants v1.0.4 · self-heal</div></div><span class="badge violet">cost</span><span class="mono ink">−0.03 ℏ</span></div>
+              <div class="li"><span class="pm" data-seed="news-trader" data-size="28"></span><div><div class="who">news-trader paid for news</div><div class="what">run #1286 · team Orbit</div></div><span class="badge green">revenue</span><span class="mono ink">+0.10 ℏ</span></div>
+              <div class="li"><span class="pm" data-seed="dex-bot" data-size="28"></span><div><div class="who">dex-bot · grants failed</div><div class="what">run #1285 · assertion 3</div></div><span class="badge red">not charged</span><span class="mono faint">0</span></div>
+              <div class="li"><span class="pm" data-seed="builder" data-size="28"></span><div><div class="who">Builder top-up</div><div class="what">excluded from revenue</div></div><span class="badge">excluded</span><span class="mono faint">+5.00 ℏ</span></div>
+            </div></div></div>
+          <div class="tray"><div class="card" style="padding:18px">
+            <div class="ink" style="font-weight:500">Why agents pay us</div><div class="faint" style="margin:2px 0 16px">Same page, same fields, measured per task</div>
+            <div class="tok">
+              <div class="r"><span class="muted">Screenshots</span><div class="bar"><i style="width:100%;background:#F2C4B8"></i></div><span class="mono ink">41.2k</span></div>
+              <div class="r"><span class="muted">A11y snapshot</span><div class="bar"><i style="width:46%;background:#F5DDB0"></i></div><span class="mono ink">18.9k</span></div>
+              <div class="r"><span class="ink" style="font-weight:500">ReplayPay</span><div class="bar"><i style="width:3%;background:#6F96FF"></i></div><span class="mono" style="color:var(--blue-ink)">1.2k</span></div>
+            </div>
+            <div class="sep" style="margin:18px 0"></div>
+            <div class="row"><span class="muted">Browser pool</span><span class="mono ink" style="margin-left:auto">4 / 5 busy</span></div>
+            <div class="tok" style="margin-top:8px"><div class="bar"><i style="width:80%;background:linear-gradient(90deg,#8FB0FF,#C3B2FF)"></i></div></div>
+            <div class="row" style="margin-top:12px"><span class="muted">Price multiplier</span><span class="badge amber" style="margin-left:auto">×1.20 auto</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =============== 05 RECEIPTS =============== -->
+<div class="label"><b>05</b>Receipts · 成功收据 / 失败不扣钱</div>
+<div class="frame">
+  <div class="papers">
+    <div style="position:relative">
+      <div class="paper">
+        <div class="top"><div><div class="faint" style="font-weight:500">Receipt · run #1287</div><div class="amt num">0.10 ℏ</div><div class="muted">charged after the replay passed</div></div><span class="badge green">✓ Settled</span></div>
+        <dl class="kv">
+          <dt>Skill</dt><dd>news.skills.replaypay.eth</dd><dt>Version</dt><dd>1.2.0</dd>
+          <dt>Source</dt><dd>https://hedera.com/blog</dd><dt>Fetched at</dt><dd>2026-12-04 10:42:06 UTC</dd>
+          <dt>Result hash</dt><dd>sha256:9f2c…a71e</dd><dt>Payment</dt><dd style="color:var(--blue-ink)">0.0.9185802@1764…503 ↗</dd>
+          <dt>HCS</dt><dd style="color:var(--blue-ink)">0.0.73xxxx · #5521 ↗</dd><dt>Model calls</dt><dd>0</dd>
+        </dl>
+        <div class="note">这张收据证明：运营方在该时间声明从 Source 得到了哈希为 Result hash 的结果，记录写入 HCS 后无法篡改。它不是 zkTLS 证明，不证明网页渲染内容本身。</div>
+      </div>
+      <div class="stack-behind"></div>
+    </div>
+    <div style="position:relative">
+      <div class="paper">
+        <div class="top"><div><div class="faint" style="font-weight:500">Receipt · run #1285</div><div class="amt num">0 ℏ</div><div class="muted">the site changed — you were not charged</div></div><span class="badge red">Not charged</span></div>
+        <div class="trail">
+          <div class="st ok"><div class="i">✓</div><div><div class="t">open</div><div class="s">grants.example.org/programs</div></div><div class="tm">ok</div></div>
+          <div class="st ok"><div class="i">✓</div><div><div class="t">wait</div><div class="s">role=table "Programs"</div></div><div class="tm">ok</div></div>
+          <div class="st bad"><div class="i">!</div><div><div class="t">assert ≥ 5 rows</div><div class="s">found 0 · the table moved</div></div><div class="tm" style="color:var(--red)">failed</div></div>
+        </div>
+        <div class="code" style="margin-top:14px">{ <span class="k">"status"</span>: <span class="s">"failed"</span>, <span class="k">"charged"</span>: false, <span class="k">"staleDataReturned"</span>: false }</div>
+        <div class="note">我们绝不拿旧数据充当新数据。修复后 ENS 记录里的 skill.version 会更新，你的 Agent 下次调用自动用新版。</div>
+        <div class="row" style="margin-top:14px"><span class="btn">Notify me when fixed</span><span class="btn ghost">Report</span></div>
+      </div>
+      <div class="stack-behind"></div>
+    </div>
+  </div>
+</div>
+
+<!-- =============== 06 BUYER SPEND POLICY =============== -->
+<div class="label"><b>06</b>Buyer side · 买家 Agent 的付款授权（护栏）</div>
+<div class="frame">
+  <div class="perm-wrap">
+    <div class="tray"><div class="card perm">
+      <div class="row"><span class="pm" data-seed="dex-bot" data-size="36"></span><div><div class="ink" style="font-weight:500">dex-bot</div><div class="faint">team Lumen · Hedera 0.0.82xxxx</div></div><span class="badge amber" style="margin-left:auto">Needs you</span></div>
+      <div class="ask">dex-bot wants to pay <span class="mono" style="color:var(--blue-ink);font-size:14px">news.skills.replaypay.eth</span> up to 0.50 ℏ per run.</div>
+      <div class="what">
+        <div class="r"><span class="muted">Quote right now</span><span class="mono ink">0.10 ℏ</span></div>
+        <div class="r"><span class="muted">Pays to (from ENS)</span><span class="mono ink">0.0.71xxxx ✓ matches 402</span></div>
+        <div class="r"><span class="muted">Charged only if</span><span class="ink">the replay passes its 3 checks</span></div>
+      </div>
+      <div class="seg"><span>Once</span><span class="on">For 1 hour</span><span>Always</span></div>
+      <div class="row"><span class="btn ghost">Deny</span><span class="btn primary" style="margin-left:auto">Allow <span class="kbd" style="background:transparent;color:#bbb;border-color:#555">↵</span></span></div>
+    </div></div>
+    <div style="display:grid;gap:12px;align-content:start">
+      <div class="faint" style="font-weight:500">After allowing, it folds into one line</div>
+      <div class="folded"><span class="pm" data-seed="dex-bot" data-size="24"></span><span class="ink" style="font-weight:500">dex-bot may pay news</span><span class="muted">≤ 0.50 ℏ / run · 52 min left</span><span class="btn ghost" style="margin-left:auto;height:26px">Revoke</span></div>
+      <div class="folded"><span class="pm" data-seed="news-trader" data-size="24"></span><span class="ink" style="font-weight:500">news-trader may pay pools</span><span class="muted">≤ 0.20 ℏ / run · always</span><span class="btn ghost" style="margin-left:auto;height:26px">Revoke</span></div>
+      <div class="tray" style="margin-top:8px"><div class="card" style="padding:16px">
+        <div class="ink" style="font-weight:500;margin-bottom:6px">Why this exists</div>
+        <p class="muted">买家的钱包在付款前先用 ENS 记录核对 402 报价：收款方、网络、价格上限都对得上才签名。网页内容永远不能改变预算——模型说了不算，规则说了算。</p></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Pixel marks: a deterministic 5x5 symmetric glyph on a soft tile, seeded by name */
+const PALETTES=[["#EAF2FF","#5B8DEF"],["#F1EEFF","#7B61FF"],["#E7F6EF","#1F9D6E"],["#FFF4E0","#D9822B"],["#FDECEC","#D9534F"],["#EEF7F9","#2C9AB7"],["#F6EEF9","#B04FC7"]];
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function mark(seed,size){const h=hash(seed);const [bg,fg]=PALETTES[h%PALETTES.length];const n=5,c=size/7;let r="";let bits=h;
+  for(let y=0;y<n;y++)for(let x=0;x<3;x++){bits=Math.imul(bits^(bits>>>13),2654435761)>>>0;if(bits%100<52){const xs=[x,n-1-x];for(const xx of new Set(xs))r+=`<rect x="${(xx+1)*c}" y="${(y+1)*c}" width="${c}" height="${c}" rx="${c*.18}" fill="${fg}"/>`}}
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${bg}"/>${r}</svg>`}
+document.querySelectorAll(".pm").forEach(e=>{const s=+e.dataset.size||28;e.style.width=s+"px";e.style.height=s+"px";e.style.borderRadius=Math.round(s*.28)+"px";e.innerHTML=mark(e.dataset.seed,s)});
+/* sparklines */
+document.querySelectorAll("[data-spark]").forEach(e=>{const v=e.dataset.spark.split(",").map(Number),m=Math.max(...v,1);e.innerHTML=v.map(x=>`<i style="height:${Math.max(2,x/m*100)}%;opacity:${.45+.55*x/m}"></i>`).join("")});
+/* metering chart */
+const rv=[3,4,4,6,5,7,8,7,9,11,10,12,13,12,15,16,15,18,19,21],cs=[.6,.7,.5,.9,.6,.8,1,.7,.9,1.1,.8,1,1.2,1,1.3,1.2,1.1,1.4,1.3,1.5];
+document.getElementById("meter").innerHTML=rv.map((v,i)=>`<div class="b${i===rv.length-1?" today":""}"><div class="rv" style="height:${v*8}px"></div><div class="cs" style="height:${cs[i]*8}px"></div></div>`).join("");
+/* sidebar */
+const ICON={home:'<path d="M3 10.5 10 4l7 6.5V17H3z"/>',skills:'<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',runs:'<path d="M4 5h12M4 10h12M4 15h7"/>',treasury:'<circle cx="10" cy="10" r="7"/><path d="M10 6v8M7.5 8.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',receipts:'<path d="M5 3h10v14l-2-1.5L11 17l-2-1.5L7 17l-2-1.5z"/><path d="M8 7h4M8 10h4"/>',buyers:'<circle cx="8" cy="8" r="3"/><path d="M3 16c.8-2.5 2.7-4 5-4s4.2 1.5 5 4"/><path d="M13 5.5a2.5 2.5 0 0 1 0 5M15 12c1.2.6 2 1.8 2.4 3.5"/>',settings:'<circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5"/>'};
+function side(active){const items=[["home","Overview"],["skills","Skills","4"],["runs","Runs","1.3k"],["treasury","Treasury"],["receipts","Receipts"],["buyers","Buyers","9"]];
+  return `<div class="ws"><span class="pm" data-seed="replaypay" data-size="30"></span><div><div class="t">replaypay.eth</div><div class="faint" style="font-size:12px">hedera:testnet</div></div></div>`+
+  items.map(([k,l,c])=>`<div class="nav-i${k===active?" on":""}"><svg viewBox="0 0 20 20">${ICON[k]}</svg>${l}${c?`<span class="c">${c}</span>`:""}</div>`).join("")+
+  `<div class="grp">Skills</div>`+[["news","news"],["pools","pools"],["gov","gov"],["grants","grants"]].map(([s,l])=>`<div class="nav-i"><span class="pm" data-seed="${s}" data-size="18"></span>${l}.skills</div>`).join("")+
+  `<div class="me"><span class="pm" data-seed="builder" data-size="28"></span><div><div class="ink" style="font-weight:500">Builder</div><div class="faint" style="font-size:12px">0.0.71xxxx</div></div><div class="nav-i" style="margin-left:auto;padding:0 6px"><svg viewBox="0 0 20 20">${ICON.settings}</svg></div></div>`}
+[["side-skills","skills"],["side-runs","runs"],["side-treasury","treasury"]].forEach(([id,a])=>{document.getElementById(id).innerHTML=side(a)});
+document.querySelectorAll(".side .pm").forEach(e=>{const s=+e.dataset.size||28;e.style.width=s+"px";e.style.height=s+"px";e.style.borderRadius=Math.round(s*.28)+"px";e.innerHTML=mark(e.dataset.seed,s)});
+/* ENS illustration: names flowing into records */
+document.getElementById("illu-ens").innerHTML=`<svg width="100%" height="150" viewBox="0 0 340 150"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8FB0FF"/><stop offset="1" stop-color="#C3B2FF"/></linearGradient></defs>
+<path d="M95 40 C150 40 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/><path d="M95 75 C150 75 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/><path d="M95 110 C150 110 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/>
+<g font-family="JetBrains Mono, monospace" font-size="10.5"><rect x="14" y="28" width="82" height="24" rx="12" fill="#fff" stroke="#ECECEC"/><text x="26" y="44" fill="#0B4FB3">news.skills</text>
+<rect x="14" y="63" width="82" height="24" rx="12" fill="#fff" stroke="#ECECEC"/><text x="26" y="79" fill="#0B4FB3">pools.skills</text>
+<rect x="14" y="98" width="82" height="24" rx="12" fill="#fff" stroke="#ECECEC"/><text x="30" y="114" fill="#0B4FB3">gov.skills</text>
+<rect x="200" y="40" width="124" height="70" rx="12" fill="#fff" stroke="#ECECEC"/><text x="212" y="60" fill="#8F8F8F">url</text><text x="250" y="60" fill="#171717">…/run</text><text x="212" y="78" fill="#8F8F8F">price</text><text x="250" y="78" fill="#171717">0.1 ℏ</text><text x="212" y="96" fill="#8F8F8F">payTo</text><text x="250" y="96" fill="#171717">0.0.71…</text></g>
+<circle r="3.5" fill="#6F96FF"><animateMotion dur="2.4s" repeatCount="indefinite" path="M95 40 C150 40 150 75 200 75"/></circle></svg>`;
+</script>
 </body>
 </html>
