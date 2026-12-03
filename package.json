@@ -1,33 +1,41 @@
 {
-  "name": "replaypay",
-  "version": "0.1.0",
-  "private": true,
-  "description": "ReplayPay: verified, replayable web skills sold to AI agents via x402 on Hedera, discoverable by ENS.",
-  "type": "module",
-  "license": "Apache-2.0",
-  "scripts": {
-    "check:hedera": "tsx scripts/check-hedera.ts",
-    "check:ens": "tsx scripts/check-ens.ts",
-    "create:buyer": "tsx scripts/create-buyer.ts",
-    "notion": "tsx scripts/push-notion.ts",
-    "seller": "tsx scripts/seller.ts",
-    "buyer": "tsx scripts/buyer.ts",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@x402/core": "~2.33.0",
-    "@x402/express": "~2.33.0",
-    "@x402/fetch": "~2.33.0",
-    "@x402/hedera": "2.33.0",
-    "agent-browser": "0.45.0",
-    "dotenv": "^18.0.10",
-    "express": "^5.3.0",
-    "viem": "^2.58.8"
-  },
-  "devDependencies": {
-    "@types/express": "^5.0.6",
-    "@types/node": "^26.6.11",
-    "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
-  }
+    "name":  "replaypay",
+    "version":  "0.1.0",
+    "private":  true,
+    "description":  "ReplayPay: verified, replayable web skills sold to AI agents via x402 on Hedera, discoverable by ENS.",
+    "type":  "module",
+    "license":  "Apache-2.0",
+    "scripts":  {
+                    "dev":  "tsx src/main.ts",
+                    "test":  "node --import tsx --test test/*.test.ts",
+                    "typecheck":  "tsc --noEmit",
+                    "buy":  "tsx examples/buy-a-skill.ts",
+                    "mcp":  "tsx src/buyer/mcp.ts",
+                    "ens:records":  "tsx scripts/ens-records.ts",
+                    "check:hedera":  "tsx scripts/check-hedera.ts",
+                    "check:ens":  "tsx scripts/check-ens.ts",
+                    "create:buyer":  "tsx scripts/create-buyer.ts",
+                    "seller":  "tsx scripts/seller.ts",
+                    "buyer":  "tsx scripts/buyer.ts",
+                    "notion":  "tsx scripts/push-notion.ts"
+                },
+    "dependencies":  {
+                         "@modelcontextprotocol/sdk":  "^1.32.2",
+                         "@x402/core":  "~2.33.0",
+                         "@x402/express":  "~2.33.0",
+                         "@x402/fetch":  "~2.33.0",
+                         "@x402/hedera":  "2.33.0",
+                         "agent-browser":  "0.45.0",
+                         "dotenv":  "^18.0.10",
+                         "express":  "^5.3.0",
+                         "node-html-parser":  "^9.0.10",
+                         "viem":  "^2.58.8",
+                         "zod":  "^4.6.7"
+                     },
+    "devDependencies":  {
+                            "@types/express":  "^5.0.6",
+                            "@types/node":  "^26.6.11",
+                            "tsx":  "^4.23.15",
+                            "typescript":  "^7.0.2"
+                        }
 }

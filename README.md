@@ -1,52 +1,83 @@
 # ReplayPay
 
-**Web skills your agents can buy.** ReplayPay turns "do X on website Y" into a verified, replayable web skill. Agents discover each skill by its **ENS** name, pay per run with **x402 on Hedera**, and get structured results, a diff against their last run, and a receipt anchored on **HCS** — with zero LLM calls on a verified replay.
+**Web skills AI agents can buy.** ReplayPay turns "do X on website Y" into a verified, replayable web skill. Agents find a skill by its **ENS** name and pay per run with **x402 on Hedera**. Each run returns structured data, a diff against the buyer's last run, and a receipt on **HCS**. A verified replay makes zero model calls, and a failed run costs nothing.
 
 > Built for [ETHGlobal Agentic Markets](https://ethglobal.com/events/agenticmarkets) (Dec 2026). Work in progress.
+> Prototype: https://mrzzz-cyber.github.io/replaypay/prototype/
 
-## Why
-Websites are built for humans. An agent browsing on its own pays for every step: screenshots run about 1–1.5k tokens each, accessibility snapshots run 10⁴–10⁵ tokens per page, and a task takes 20–50 LLM round-trips. Recording a successful trajectory once and replaying it deterministically cuts tokens by more than 90% ([LOOP, arXiv 2605.14237](https://arxiv.org/abs/2605.14237)). ReplayPay turns that replay into a product that any agent can buy without signing up.
+## The problem
+- **Repeated exploration is slow and expensive.** An agent working through a site with screenshots needs 20–50 model calls and tens of thousands of tokens for each task, and thousands of agents repeat the same tasks every day.
+- **Scrapers break, and keeping them running is hard.** A headless trading or DeFi agent can't babysit a browser, keep per-buyer state, or pay to fix its scraper every time a site gets redesigned.
+- **Agents can't sign up and pay.** Scraping APIs need a human with a credit card. Browser clouds bill per hour, so failed runs still cost money.
 
-## How it works
+ReplayPay sells **results, not browser hours**. You pay 0.1 HBAR per run, payment settles only after the replay passes its checks, and a failure returns `422 { charged: false }`.
+
+## How a call works
 ```
-Buyer agent ── resolve ENS (news.skills.replaypay.eth) ──► url · price · payTo · version
-            ── POST /skills/news/run ──► HTTP 402 quote (x402 exact, hedera:testnet)
-            ── signed payment ──► facilitator settles on Hedera (only if the run succeeds)
-ReplayPay   ── deterministic replay (agent-browser flows) + assertions + diff
-            ── receipt {source, fetchedAt, resultHash, paymentTx} ──► HCS topic
-            ◄── result + diff + receipt
+buyer agent
+ ① resolve("news.skills.replaypay.eth")        → url · x402.network · payTo · asset · price   (ENS, Sepolia)
+ ② POST url  (Idempotency-Key, params)          ← 402 quote
+ ③ check quote == ENS records, ≤ cap → sign locally → retry with payment
+ ④ ReplayPay: verify → idempotency lock → deterministic replay (no LLM) → checks → per-buyer diff
+      ├─ pass → x402 settles 0.1 ℏ → receipt + revenue queued to HCS   ← 200 { data, diff, receipt }
+      └─ fail → no settlement, key released                          ← 422 { ok:false, charged:false }
 ```
 
-| Layer | Tech |
+## Stack
+| Layer | Choice |
 |---|---|
-| Discovery / identity | ENS subnames + text records (Sepolia), ENSIP-25 / ERC-8004 (planned) |
-| Payments | x402 v2 `exact` on Hedera (`@x402/hedera`), facilitator: x402.org |
-| Ledger / receipts | Hedera Consensus Service |
-| Browser engine | [vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser) (snapshots, diff, flow replay); Kernel cloud browsers for live view |
+| Discovery | ENS subnames on Sepolia, text records read with `viem` |
+| Payments | `@x402/hedera` + `@x402/express` + `@x402/fetch`, native HBAR, in-process facilitator (agent pays the fee) |
+| Receipts and ledger | Hedera Consensus Service via `@hiero-ledger/sdk`, written through a SQLite outbox |
+| Execution | Declarative skills (`skills/*.json`): HTTP fetch, or headless [agent-browser](https://github.com/vercel-labs/agent-browser) for client-rendered pages |
+| Server | TypeScript, Express 5, `node:sqlite` (runs, per-buyer baselines, HCS outbox) |
+| Buyer | 10-line `runSkill()` template, plus a local stdio MCP server exposing one tool: `run_skill` |
 
-## Status
-- [x] PRD — [`PRD.md`](PRD.md) (Chinese)
-- [x] UI prototype — [`prototype/index.html`](prototype/index.html)
-- [x] Day-1 probes: x402 seller/buyer on Hedera testnet, HCS write, ENS resolution — see [`SETUP.md`](SETUP.md)
-- [ ] First live skill + diff
-- [ ] ENS skill directory on Sepolia
-- [ ] Treasury dashboard with live HCS ledger
+Skills are declarative JSON: an anchor selector, scope, fields and checks. A repair can only change that JSON. The server never executes model-generated code.
 
-## Run the probes
+## Run it
 ```bash
 npm install
-cp .env.example .env   # fill in Hedera testnet account (never commit .env)
-npm run check:hedera   # account + HCS ledger
-npm run create:buyer   # demo buyer account
-npm run seller         # terminal A
-npm run buyer          # terminal B: pay 0.1 HBAR → result
-npm run buyer -- fail  # failed run → not charged
-npm run check:ens -- vitalik.eth mainnet
+cp .env.example .env        # fill in your Hedera testnet account (never commit .env)
+npm test                    # 7 tests: engine, diff, idempotency, 402→pay→settle, 422→no settle, outbox
+
+PAYMENTS=off npm run dev    # local, nothing charged (runs are labelled unpaid-dev)
+npm run dev                 # payments on: needs AGENT_ACCOUNT_ID / AGENT_PRIVATE_KEY
 ```
+
+API:
+| Method | Path | |
+|---|---|---|
+| GET | `/skills`, `/skills/:id` | public listing (price, payTo, ENS name, checks) |
+| POST | `/skills/:id/run` | paid via x402; needs `Idempotency-Key`; optional `X-Buyer-Ref` |
+| GET | `/runs/:id` | receipt: status, tx, result hash, HCS entries |
+| GET | `/ledger` | revenue and costs; builder-funded payments are excluded from revenue |
+| GET/POST | `/demo/target`, `/demo/target/admin` | our own page for demos: `break` / `fix` / `tick` / `add` |
+
+Buy a skill (from another terminal or another machine):
+```bash
+npm run buy -- news.skills.replaypay.eth          # via ENS
+npm run buy -- "http://127.0.0.1:4021#target"     # local server, no ENS
+```
+
+MCP (Claude Desktop / Cursor), running on the buyer's machine:
+```json
+{ "mcpServers": { "replaypay": { "command": "npx", "args": ["tsx", "<repo>/src/buyer/mcp.ts"],
+  "env": { "BUYER_ACCOUNT_ID": "0.0.x", "BUYER_PRIVATE_KEY": "0x…", "BUYER_MAX_TINYBAR": "50000000" } } } }
+```
+
+Publish ENS records: `npm run ens:records` prints the text records for each skill.
+
+## Status
+- [x] Skill engine: declarative extract, checks, per-buyer diff. Live skill on hedera.com/blog.
+- [x] Server: x402 verify → replay → settle-on-success, idempotency, 422 no-charge, receipts, ledger API
+- [x] HCS outbox writer, buyer kit with ENS quote check, stdio MCP
+- [ ] Live testnet run with real accounts (needs keys) · ENS names on Sepolia · public URL
+- [ ] Paid self-repair (422 → ROI check → buy a new locator via x402) · dashboard on live data
 
 ## Honesty notes
 - Receipts are **operator-signed statements anchored on HCS**, not zkTLS proofs.
-- Revenue that the builder funded is excluded from reported revenue.
+- Payments from the builder's own accounts (`SELF_ACCOUNTS`) are excluded from reported revenue.
 
 ## License
 Apache-2.0

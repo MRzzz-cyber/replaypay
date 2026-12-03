@@ -66,7 +66,7 @@ npm run buyer -- fail
 ```
 应该看到 `HTTP 422` 和 `本次没有结算`，余额基本不变。
 
-> 如果付款失败，可以在 `.env` 里把 `FACILITATOR_MODE=remote` 改成 `local`（改用本地备选方案），重启窗口 A 再试一次。
+> 如果付款失败，可以在 `.env` 里把 `FACILITATOR_MODE` 在 `local` 和 `remote` 之间切换一下，重启窗口 A 再试一次。
 
 ## 第 6 步：验证 3（名字能查）
 **先测读取功能是否正常**（不需要任何账号）：
@@ -80,6 +80,33 @@ npm run check:ens -- vitalik.eth mainnet
    （例如 Google Cloud 的 Sepolia faucet：https://cloud.google.com/application/blockchain/faucet/ethereum/sepolia ）
 2. 打开 https://sepolia.app.ens.domains ，搜索 `replaypay`。目前在 Sepolia 上还没人注册，注册它
 3. 把名字填到 `.env` 的 `ENS_NAME=`，然后运行 `npm run check:ens`
+
+## 第 7 步：真正的产品闭环（真技能 + 真付款）
+前面 6 步都通过后，跑正式服务。
+
+**窗口 A**（ReplayPay 服务）：
+```powershell
+npm run dev
+```
+看到 `payments: on · facilitator: local` 就对了。
+
+**窗口 B**（模拟别人的 AI 来买）：
+```powershell
+npm run buy -- "http://127.0.0.1:4021#news"
+```
+应该看到 `status: 200`、`charged: true`、一个交易号，以及 6 篇左右的 Hedera 新闻。**再跑一次**，`diff` 里会显示"没有变化"。
+
+**演示"网站改版 → 不扣钱"**（窗口 C）：
+```powershell
+# 把演示靶页切成"改版"模式（口令就是 .env 里的 ADMIN_TOKEN）
+Invoke-RestMethod -Method POST "http://127.0.0.1:4021/demo/target/admin?token=change-me&action=break"
+npm run buy -- "http://127.0.0.1:4021#target"     # → 422, charged: false
+Invoke-RestMethod -Method POST "http://127.0.0.1:4021/demo/target/admin?token=change-me&action=fix"
+```
+
+**看账本**：浏览器打开 http://127.0.0.1:4021/ledger 。演示买家是你自己开的账户，记得把它的账户号写进 `.env` 的 `SELF_ACCOUNTS`，这样它付的钱会被标成 excluded，不算外部收入。
+
+**不想花测试币、只看效果**：`$env:PAYMENTS="off"; npm run dev`。这种模式不收钱，结果会标注 `unpaid-dev`。
 
 ---
 

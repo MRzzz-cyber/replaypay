@@ -1,0 +1,27 @@
+{
+  "id": "target",
+  "version": "1.0.0",
+  "name": "Demo target board (controllable)",
+  "description": "Our own page for live demos. Flip it into 'redesigned' mode and the skill fails its checks: the buyer gets HTTP 422 and is not charged.",
+  "ens": "target.skills.replaypay.eth",
+  "url": "{{self}}/demo/target",
+  "priceTinybar": "5000000",
+  "executor": { "type": "http" },
+  "extract": {
+    "type": "html-list",
+    "anchor": "article.rp-item h3",
+    "climb": 1,
+    "fields": {
+      "title": { "required": true },
+      "id": { "selector": "a[href]", "attr": "href", "match": "[a-z0-9-]+$", "required": true },
+      "price": { "selector": ".rp-price", "match": "[0-9.]+" },
+      "updated": { "selector": "time", "attr": "datetime" }
+    }
+  },
+  "assertions": [
+    { "type": "minItems", "value": 3 },
+    { "type": "nonEmpty", "field": "title" },
+    { "type": "match", "field": "price", "pattern": "^[0-9]+(\\.[0-9]+)?$" }
+  ],
+  "key": "id"
+}
