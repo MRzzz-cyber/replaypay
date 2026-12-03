@@ -2,7 +2,7 @@
 
 目标：固定 `https://replaypay.<你的子域名>.workers.dev`，Worker → 单实例 Node 24 Container → D1 持久化。无需让本机一直开机，也不要求本机安装 Docker。
 
-状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和 15 个本地测试通过。D1 测试使用执行真实 SQLite SQL 的 REST 模拟器；尚未在用户的 Cloudflare 账户中构建镜像或发布。浏览器登录不会自动授权本机 CLI。本地 Wrangler 安装多次出现网络超时，因此使用 Cloudflare Workers Builds 从 GitHub 构建。
+状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和 15 个本地测试通过。修复系统代理后已安装 Wrangler 4.170.0，`wrangler deploy --dry-run --containers-rollout=none` 成功完成 Worker 打包及配置检查；这不包含 Docker 镜像构建。D1 测试使用执行真实 SQLite SQL 的 REST 模拟器，尚未连接真实云数据库。CLI 确认未登录，浏览器登录不会自动授权本机 CLI。实际部署走 Cloudflare Workers Builds 从 GitHub 构建，尚未在用户账户中发布。
 
 ## 1. 连接仓库，创建 Worker（不是 Pages）
 
