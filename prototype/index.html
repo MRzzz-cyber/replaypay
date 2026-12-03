@@ -530,7 +530,7 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 /* Pixel marks: a deterministic 5x5 symmetric glyph on a soft tile, seeded by name */
 const PALETTES=[["#EAF2FF","#5B8DEF"],["#F1EEFF","#7B61FF"],["#E7F6EF","#1F9D6E"],["#FFF4E0","#D9822B"],["#FDECEC","#D9534F"],["#EEF7F9","#2C9AB7"],["#F6EEF9","#B04FC7"]];
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
-function mark(seed,size){const h=hash(seed);const [bg,fg]=PALETTES[h%PALETTES.length];const n=5,c=size/7;let r="";let bits=h;
+function mark(seed,size){if(seed==="replaypay")return `<img src="brand/logo.svg" width="${size}" height="${size}" style="display:block" alt="ReplayPay"/>`;const h=hash(seed);const [bg,fg]=PALETTES[h%PALETTES.length];const n=5,c=size/7;let r="";let bits=h;
   for(let y=0;y<n;y++)for(let x=0;x<3;x++){bits=Math.imul(bits^(bits>>>13),2654435761)>>>0;if(bits%100<52){const xs=[x,n-1-x];for(const xx of new Set(xs))r+=`<rect x="${(xx+1)*c}" y="${(y+1)*c}" width="${c}" height="${c}" rx="${c*.18}" fill="${fg}"/>`}}
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${bg}"/>${r}</svg>`}
 document.querySelectorAll(".pm").forEach(e=>{const s=+e.dataset.size||28;e.style.width=s+"px";e.style.height=s+"px";e.style.borderRadius=Math.round(s*.28)+"px";e.innerHTML=mark(e.dataset.seed,s)});
@@ -548,6 +548,11 @@ function side(active){const items=[["home","Overview"],["skills","Skills","4"],[
   `<div class="me"><span class="pm" data-seed="builder" data-size="28"></span><div><div class="ink" style="font-weight:500">Builder</div><div class="faint" style="font-size:12px">0.0.71xxxx</div></div><div class="nav-i" style="margin-left:auto;padding:0 6px"><svg viewBox="0 0 20 20">${ICON.settings}</svg></div></div>`}
 [["side-skills","skills"],["side-runs","runs"],["side-treasury","treasury"]].forEach(([id,a])=>{document.getElementById(id).innerHTML=side(a)});
 document.querySelectorAll(".side .pm").forEach(e=>{const s=+e.dataset.size||28;e.style.width=s+"px";e.style.height=s+"px";e.style.borderRadius=Math.round(s*.28)+"px";e.innerHTML=mark(e.dataset.seed,s)});
+/* #only-N: show a single frame (used to export submission screenshots) */
+const only=location.hash.match(/only-(\d)/);
+if(only){document.querySelectorAll(".label,.board-head").forEach(e=>e.style.display="none");
+  document.querySelectorAll(".frame").forEach((f,i)=>{if(i!==+only[1]-1)f.style.display="none"});
+  document.body.style.padding="40px 0";}
 /* ENS illustration: names flowing into records */
 document.getElementById("illu-ens").innerHTML=`<svg width="100%" height="250" viewBox="0 0 340 150"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8FB0FF"/><stop offset="1" stop-color="#C3B2FF"/></linearGradient></defs>
 <path d="M95 40 C150 40 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/><path d="M95 75 C150 75 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/><path d="M95 110 C150 110 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/>

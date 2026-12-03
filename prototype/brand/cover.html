@@ -1,0 +1,95 @@
+<!doctype html>
+<html><head><meta charset="utf-8"/>
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--ink:#171717;--muted:#6B6B6B;--faint:#8F8F8F;--line:#ECECEC;--tray:#F0F0F0;--page:#FAFAFA;
+--blue-ink:#0B4FB3;--green:#12805C;--green-bg:#E7F6EF;--violet:#6E56CF;--violet-bg:#F1EEFF;--red:#C8312D;--red-bg:#FDECEC;
+--shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04);--up:0 0 0 1px rgba(0,0,0,.05),0 24px 48px -18px rgba(40,40,90,.28),0 4px 10px -4px rgba(40,40,90,.08);
+--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+html,body{width:1280px;height:720px;overflow:hidden}
+body{font-family:"InterVariable","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);position:relative;background:#FAFAFB}
+.bg{position:absolute;inset:-100px;background:
+ radial-gradient(520px 380px at 18% 30%,rgba(150,180,255,.55),transparent 70%),
+ radial-gradient(520px 360px at 85% 25%,rgba(255,196,160,.55),transparent 70%),
+ radial-gradient(560px 380px at 70% 95%,rgba(196,170,255,.55),transparent 70%);filter:blur(24px)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,0,0,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.035) 1px,transparent 1px);background-size:40px 40px;
+ -webkit-mask-image:radial-gradient(700px 500px at 50% 50%,#000,transparent 80%)}
+.left{position:absolute;left:84px;top:150px;width:520px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand img{width:72px;height:72px;border-radius:20px;box-shadow:0 12px 28px -10px rgba(110,90,255,.6)}
+.brand span{font-size:34px;font-weight:600;letter-spacing:-.03em}
+h1{font-size:62px;line-height:66px;font-weight:600;letter-spacing:-.04em;margin-top:34px}
+h1 em{font-style:normal;background:linear-gradient(90deg,#4F7BFF,#9A6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:21px;color:var(--muted);margin-top:18px;letter-spacing:-.01em}
+.chips{display:flex;gap:10px;margin-top:36px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;background:#fff;box-shadow:var(--shadow);font-weight:500;font-size:15px}
+.chip i{width:9px;height:9px;border-radius:50%}
+.right{position:absolute;left:660px;top:0;width:620px;height:720px}
+.card{position:absolute;background:#fff;border-radius:20px;box-shadow:var(--up);padding:20px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:500}
+.st{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:8px 0;position:relative;font-size:15px;font-weight:500}
+.st:before{content:"";position:absolute;left:12px;top:34px;bottom:-8px;width:2px;background:var(--line)}
+.st:last-child:before{display:none}
+.st .i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;z-index:1}
+.ok .i{background:var(--green-bg);color:var(--green);box-shadow:inset 0 0 0 1.5px #BFE6D4}
+.pay .i{background:var(--violet-bg);color:var(--violet);box-shadow:inset 0 0 0 1.5px #D9D0FF}
+.st .tm{font:500 13px var(--mono);color:var(--faint)}
+.mono{font-family:var(--mono)}
+.big{font-size:76px;line-height:80px;font-weight:600;letter-spacing:-.05em;background:linear-gradient(90deg,#4F7BFF,#9A6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar{height:12px;border-radius:99px;background:var(--tray);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
+.pm{display:inline-block;border-radius:9px;overflow:hidden;flex:none}
+.pill{position:absolute;display:flex;align-items:center;gap:10px;background:#fff;border-radius:999px;padding:7px 16px 7px 7px;box-shadow:var(--up);font-weight:500;font-size:14px}
+</style></head><body>
+<div class="bg"></div><div class="grid"></div>
+
+<div class="left">
+  <div class="brand"><img src="logo.svg"/><span>ReplayPay</span></div>
+  <h1>Web skills<br/>agents can <em>buy.</em></h1>
+  <div class="sub">Learned once · replayed for cents · paid per run</div>
+  <div class="chips">
+    <span class="chip"><i style="background:#5B8DEF"></i>ENS</span>
+    <span class="chip"><i style="background:#7B61FF"></i>x402</span>
+    <span class="chip"><i style="background:#1F9D6E"></i>Hedera</span>
+  </div>
+</div>
+
+<div class="right">
+  <!-- run trail -->
+  <div class="card" style="left:40px;top:110px;width:400px;transform:rotate(-2deg)">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><span style="color:var(--faint);font-weight:500">Run #1287</span><span class="badge" style="background:var(--green-bg);color:var(--green)">● Settled</span><span class="mono" style="margin-left:auto;color:var(--faint);font-size:13px">4.6 s</span></div>
+    <div class="st ok"><div class="i">✓</div><div>Resolve <span class="mono" style="color:var(--blue-ink);font-size:13px">news.skills…eth</span></div><div class="tm">41ms</div></div>
+    <div class="st ok"><div class="i">✓</div><div>402 · quote 0.10 ℏ</div><div class="tm">18ms</div></div>
+    <div class="st pay"><div class="i">ℏ</div><div>Pay via x402</div><div class="tm">3.1s</div></div>
+    <div class="st ok"><div class="i">✓</div><div>Replay · 0 LLM calls</div><div class="tm">1.4s</div></div>
+    <div class="st ok"><div class="i">✓</div><div>Receipt → HCS</div><div class="tm">0.9s</div></div>
+  </div>
+  <!-- -97% -->
+  <div class="card" style="left:330px;top:390px;width:260px;transform:rotate(3deg);padding:18px 22px">
+    <div class="big">−97%</div><div style="color:var(--faint);font-size:14px;margin-bottom:12px">tokens per task</div>
+    <div style="display:grid;gap:8px">
+      <div class="bar"><i style="width:100%;background:#F2C4B8"></i></div>
+      <div class="bar"><i style="width:46%;background:#F5DDB0"></i></div>
+      <div class="bar"><i style="width:5%;background:#6F96FF"></i></div>
+    </div>
+  </div>
+  <!-- not charged -->
+  <div class="card" style="left:60px;top:470px;width:250px;transform:rotate(-4deg);padding:16px 18px">
+    <div style="display:flex;align-items:center"><span class="badge" style="background:var(--red-bg);color:var(--red)">Site changed</span><span class="mono" style="margin-left:auto;color:var(--faint);font-size:12px">#1285</span></div>
+    <div style="font-size:30px;font-weight:600;letter-spacing:-.03em;margin-top:10px">0 ℏ</div>
+    <div style="color:var(--muted);font-size:14px">not charged</div>
+  </div>
+  <!-- buyer pill -->
+  <div class="pill" style="left:250px;top:60px"><span class="pm" data-seed="dex-bot"></span>dex-bot paid <span class="mono" style="color:var(--blue-ink)">+0.10 ℏ</span></div>
+  <div class="pill" style="left:300px;top:620px;white-space:nowrap"><span class="pm" data-seed="news-trader"></span>news-trader <span style="color:var(--faint)">replaying…</span></div>
+</div>
+
+<script>
+const PAL=[["#EAF2FF","#5B8DEF"],["#F1EEFF","#7B61FF"],["#E7F6EF","#1F9D6E"],["#FFF4E0","#D9822B"],["#FDECEC","#D9534F"],["#EEF7F9","#2C9AB7"],["#F6EEF9","#B04FC7"]];
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function mark(seed,size){const h=hash(seed);const [bg,fg]=PAL[h%PAL.length];const c=size/7;let r="",b=h;for(let y=0;y<5;y++)for(let x=0;x<3;x++){b=Math.imul(b^(b>>>13),2654435761)>>>0;if(b%100<52)for(const xx of new Set([x,4-x]))r+=`<rect x="${(xx+1)*c}" y="${(y+1)*c}" width="${c}" height="${c}" rx="${c*.18}" fill="${fg}"/>`}
+ return `<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" fill="${bg}"/>${r}</svg>`}
+document.querySelectorAll(".pm").forEach(e=>{e.style.width=e.style.height="30px";e.innerHTML=mark(e.dataset.seed,30)});
+</script>
+</body></html>
