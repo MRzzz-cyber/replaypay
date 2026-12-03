@@ -10,3 +10,4 @@ data/
 skills-lock.json
 *.log
 .smyw/
+tools/
