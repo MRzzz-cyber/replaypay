@@ -9,3 +9,4 @@ data/
 .agents/
 skills-lock.json
 *.log
+.smyw/

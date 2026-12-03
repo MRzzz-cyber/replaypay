@@ -553,14 +553,62 @@ const only=location.hash.match(/only-(\d)/);
 if(only){document.querySelectorAll(".label,.board-head").forEach(e=>e.style.display="none");
   document.querySelectorAll(".frame").forEach((f,i)=>{if(i!==+only[1]-1)f.style.display="none"});
   document.body.style.padding="40px 0";}
-/* ENS illustration: names flowing into records */
-document.getElementById("illu-ens").innerHTML=`<svg width="100%" height="250" viewBox="0 0 340 150"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#8FB0FF"/><stop offset="1" stop-color="#C3B2FF"/></linearGradient></defs>
-<path d="M95 40 C150 40 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/><path d="M95 75 C150 75 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/><path d="M95 110 C150 110 150 75 200 75" stroke="url(#g)" stroke-width="2" fill="none"/>
-<g font-family="JetBrains Mono, monospace" font-size="10.5"><rect x="14" y="28" width="82" height="24" rx="12" fill="#fff" stroke="#ECECEC"/><text x="26" y="44" fill="#0B4FB3">news.skills</text>
-<rect x="14" y="63" width="82" height="24" rx="12" fill="#fff" stroke="#ECECEC"/><text x="26" y="79" fill="#0B4FB3">pools.skills</text>
-<rect x="14" y="98" width="82" height="24" rx="12" fill="#fff" stroke="#ECECEC"/><text x="30" y="114" fill="#0B4FB3">gov.skills</text>
-<rect x="200" y="40" width="124" height="70" rx="12" fill="#fff" stroke="#ECECEC"/><text x="212" y="60" fill="#8F8F8F">url</text><text x="250" y="60" fill="#171717">…/run</text><text x="212" y="78" fill="#8F8F8F">price</text><text x="250" y="78" fill="#171717">0.1 ℏ</text><text x="212" y="96" fill="#8F8F8F">payTo</text><text x="250" y="96" fill="#171717">0.0.71…</text></g>
-<circle r="3.5" fill="#6F96FF"><animateMotion dur="2.4s" repeatCount="indefinite" path="M95 40 C150 40 150 75 200 75"/></circle></svg>`;
+/* ENS illustration: 3 names, 3 curves, one dot per line; the matching record row lights up on arrival */
+document.getElementById("illu-ens").innerHTML=`
+<svg width="100%" height="250" viewBox="0 0 340 150" aria-label="ENS names resolve to records">
+  <defs>
+    <linearGradient id="ens-g" gradientUnits="userSpaceOnUse" x1="118" y1="0" x2="212" y2="0"><stop offset="0" stop-color="#8FB0FF"/><stop offset="1" stop-color="#C3B2FF"/></linearGradient>
+    <filter id="ens-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>
+  <style>
+    .ens-pill{fill:#fff;stroke:#ECECEC}
+    .ens-name{font:500 9.5px "JetBrains Mono",ui-monospace,monospace;fill:#0B4FB3}
+    .ens-k{font:500 9.5px "JetBrains Mono",ui-monospace,monospace;fill:#8F8F8F}
+    .ens-v{font:500 9.5px "JetBrains Mono",ui-monospace,monospace;fill:#171717}
+    .ens-line{fill:none;stroke:url(#ens-g);stroke-width:2;stroke-linecap:round}
+    .ens-row{fill:#EAF2FF;opacity:0}
+    .ens-row.r1{animation:ens-hit 2.4s infinite 0.55s}
+    .ens-row.r2{animation:ens-hit 2.4s infinite 1.35s}
+    .ens-row.r3{animation:ens-hit 2.4s infinite 2.15s}
+    @keyframes ens-hit{0%{opacity:0}6%{opacity:1}26%{opacity:0}100%{opacity:0}}
+    @media (prefers-reduced-motion: reduce){.ens-row{animation:none}}
+  </style>
+
+  <!-- three names -->
+  <rect class="ens-pill" x="10" y="24" width="108" height="26" rx="13"/>
+  <text class="ens-name" x="64" y="40.5" text-anchor="middle">news.skills</text>
+  <rect class="ens-pill" x="10" y="62" width="108" height="26" rx="13"/>
+  <text class="ens-name" x="64" y="78.5" text-anchor="middle">pools.skills</text>
+  <rect class="ens-pill" x="10" y="100" width="108" height="26" rx="13"/>
+  <text class="ens-name" x="64" y="116.5" text-anchor="middle">gov.skills</text>
+
+  <!-- three lines converging on the record card -->
+  <path id="ens-p1" class="ens-line" d="M118 37 C 165 37, 168 75, 212 75"/>
+  <path id="ens-p2" class="ens-line" d="M118 75 C 150 75, 180 75, 212 75"/>
+  <path id="ens-p3" class="ens-line" d="M118 113 C 165 113, 168 75, 212 75"/>
+
+  <!-- record card -->
+  <rect x="212" y="36" width="118" height="78" rx="12" fill="#fff" stroke="#ECECEC"/>
+  <rect class="ens-row r1" x="218" y="45" width="106" height="18" rx="6"/>
+  <rect class="ens-row r2" x="218" y="66" width="106" height="18" rx="6"/>
+  <rect class="ens-row r3" x="218" y="87" width="106" height="18" rx="6"/>
+  <text class="ens-k" x="226" y="57.5">url</text><text class="ens-v" x="264" y="57.5">…/run</text>
+  <text class="ens-k" x="226" y="78.5">price</text><text class="ens-v" x="264" y="78.5">0.1 ℏ</text>
+  <text class="ens-k" x="226" y="99.5">payTo</text><text class="ens-v" x="264" y="99.5">0.0.71…</text>
+
+  <!-- one dot per line, staggered -->
+  ${[1, 2, 3].map((i) => `
+  <g>
+    <circle r="5" fill="#6F96FF" opacity=".35" filter="url(#ens-glow)">
+      <animateMotion dur="2.4s" begin="${(i - 1) * 0.8}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.33;1" calcMode="linear"><mpath href="#ens-p${i}"/></animateMotion>
+      <animate attributeName="opacity" values="0;.35;.35;0;0" keyTimes="0;0.05;0.3;0.34;1" dur="2.4s" begin="${(i - 1) * 0.8}s" repeatCount="indefinite"/>
+    </circle>
+    <circle r="3.2" fill="#5B85FF">
+      <animateMotion dur="2.4s" begin="${(i - 1) * 0.8}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.33;1" calcMode="linear"><mpath href="#ens-p${i}"/></animateMotion>
+      <animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.05;0.3;0.34;1" dur="2.4s" begin="${(i - 1) * 0.8}s" repeatCount="indefinite"/>
+    </circle>
+  </g>`).join("")}
+</svg>`;
 </script>
 </body>
 </html>
