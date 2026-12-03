@@ -28,6 +28,14 @@ export function parseKey(raw: string): PrivateKey {
 }
 
 export const NETWORK = "hedera:testnet" as const;
+
+/** HBAR balance via the public testnet Mirror Node (AccountBalanceQuery is no longer supported). */
+export async function hbarBalance(accountId: string): Promise<string> {
+  const res = await fetch(`https://testnet.mirrornode.hedera.com/api/v1/accounts/${accountId}`);
+  if (!res.ok) throw new Error(`查询余额失败：账户 ${accountId} 在镜像节点返回 HTTP ${res.status}`);
+  const json = (await res.json()) as { balance?: { balance?: number } };
+  return `${((json.balance?.balance ?? 0) / 1e8).toFixed(4)} ℏ`;
+}
 export const HBAR = "0.0.0";
 
 export const hashscanTx = (txId: string) => `https://hashscan.io/testnet/transaction/${encodeURIComponent(txId)}`;

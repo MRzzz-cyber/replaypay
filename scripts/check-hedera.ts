@@ -2,9 +2,9 @@
  * 验证 1：Hedera 账户可用 + HCS 公开账本可写。
  * 运行：npm run check:hedera
  */
-import { AccountBalanceQuery, AccountId, Client } from "@x402/hedera";
+import { AccountId, Client } from "@x402/hedera";
 import { TopicCreateTransaction, TopicMessageSubmitTransaction } from "@hiero-ledger/sdk";
-import { hashscanAccount, hashscanTopic, optional, parseKey, required } from "../src/env.js";
+import { hashscanAccount, hashscanTopic, hbarBalance, optional, parseKey, required } from "../src/env.js";
 
 const agentId = required("AGENT_ACCOUNT_ID");
 const agentKey = parseKey(required("AGENT_PRIVATE_KEY"));
@@ -12,10 +12,7 @@ const buyerId = optional("BUYER_ACCOUNT_ID");
 
 const client = Client.forTestnet().setOperator(AccountId.fromString(agentId), agentKey);
 
-async function balance(id: string) {
-  const b = await new AccountBalanceQuery().setAccountId(AccountId.fromString(id)).execute(client);
-  return b.hbars.toString();
-}
+const balance = hbarBalance;
 
 try {
   console.log(`✅ Agent 账户 ${agentId} 余额：${await balance(agentId)}  ${hashscanAccount(agentId)}`);

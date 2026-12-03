@@ -4,9 +4,9 @@
  *       npm run buyer -- fail   模拟技能失败，验证不扣钱
  */
 import { decodePaymentResponseHeader, wrapFetchWithPaymentFromConfig } from "@x402/fetch";
-import { createClientHederaSigner, AccountBalanceQuery, AccountId, Client } from "@x402/hedera";
+import { createClientHederaSigner } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/client";
-import { HBAR, NETWORK, hashscanTx, optional, parseKey, required } from "../src/env.js";
+import { HBAR, NETWORK, hashscanTx, hbarBalance, optional, parseKey, required } from "../src/env.js";
 
 const buyerId = required("BUYER_ACCOUNT_ID");
 const buyerKey = parseKey(required("BUYER_PRIVATE_KEY"));
@@ -19,9 +19,7 @@ if (buyerId === optional("AGENT_ACCOUNT_ID")) {
   console.warn("⚠️ 买家和 Agent 是同一个账户：这笔不算外部收入，只能当技术测试。");
 }
 
-const balanceClient = Client.forTestnet();
-const balance = async () =>
-  (await new AccountBalanceQuery().setAccountId(AccountId.fromString(buyerId)).execute(balanceClient)).hbars.toString();
+const balance = () => hbarBalance(buyerId);
 
 const signer = createClientHederaSigner(buyerId, buyerKey, { network: NETWORK });
 const fetchWithPay = wrapFetchWithPaymentFromConfig(fetch, {
@@ -46,12 +44,10 @@ try {
   } else {
     console.log("🧾 本次没有结算（失败的调用不扣钱）");
   }
-  await new Promise((r) => setTimeout(r, 4000)); // 等待余额在节点上更新
+  await new Promise((r) => setTimeout(r, 6000)); // 等待镜像节点同步余额
   console.log(`👛 买家付款后余额：${await balance()}`);
   console.log(fail ? "\n🎉 失败场景验证完成：请确认余额只少了极少的手续费或没变。" : "\n🎉 验证 2 通过：外部账户付款 → 拿到结果。");
 } catch (err) {
   console.error("❌ 验证 2 失败：", err instanceof Error ? err.message : err);
   process.exitCode = 1;
-} finally {
-  balanceClient.close();
 }
