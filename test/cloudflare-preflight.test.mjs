@@ -35,6 +35,17 @@ test('preflight preserves explicit plan error rather than assuming permissions',
   }, { status: 400 }) }), /HTTP 400; Containers requires a paid plan/);
 });
 
+test('real HTTP 401 paid-plan failure is not misdiagnosed as token permissions', async () => {
+  await assert.rejects(checkContainers({ token, log: quiet, request: async () => Response.json({
+    success: false,
+    errors: [{ code: 1000, message: JSON.stringify({ error: 'Unauthorized: You do not have access to Cloudflare Containers. Deploying containers requires the Workers Paid plan. Upgrade your plan at https://dash.cloudflare.com/?to=/:account/workers/plans' }) }],
+  }, { status: 401 }) }), error => {
+    assert.match(error.message, /ROOT CAUSE: this account lacks Workers Paid/);
+    assert.doesNotMatch(error.message, /Check the selected BUILD token/);
+    return true;
+  });
+});
+
 test('preflight only retries transient errors, not forbidden access', async () => {
   let calls = 0;
   await checkContainers({ token, log: quiet, wait: async () => {}, request: async () => {

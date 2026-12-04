@@ -49,7 +49,8 @@ export async function checkContainers({ token, accountId = ACCOUNT_ID, request =
     if (!response.ok || body?.success === false) {
       const detail = apiMessages(body, token).join(' | ');
       let hint = '';
-      if (response.status === 401 || response.status === 403) hint = 'Check the selected BUILD token, its account scope and Containers access; do not change the D1 runtime token.';
+      if (/requires?\s+(?:the\s+)?Workers Paid|upgrade your plan/i.test(detail)) hint = 'ROOT CAUSE: this account lacks Workers Paid access to Containers. Enable Workers Paid in this account before retrying; adding token permissions cannot bypass the plan requirement.';
+      else if (response.status === 401 || response.status === 403) hint = 'Check the selected BUILD token, its account scope and Containers access; do not change the D1 runtime token.';
       else if (/paid|plan|subscription|billing|enable|onboard|not.*registered|not.*found/i.test(detail)) hint = 'Open Containers in the SAME Cloudflare account and check its onboarding/plan status.';
       else if (transient.has(response.status)) hint = 'Cloudflare is rate limiting or returning a server error; keep this request ID for support.';
       throw new Error(`Cloudflare Containers preflight FAILED: HTTP ${response.status}; ${detail}; ${responseInfo}. ${hint}`);

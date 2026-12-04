@@ -2,7 +2,7 @@
 
 目标：固定 `https://replaypay.<你的子域名>.workers.dev`，Worker → 单实例 Node 24 Container → D1 持久化。无需让本机一直开机，也不要求本机安装 Docker。
 
-状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和 15 个本地测试通过。修复系统代理后已安装 Wrangler 4.170.0，`wrangler deploy --dry-run --containers-rollout=none` 成功完成 Worker 打包及配置检查；这不包含 Docker 镜像构建。D1 测试使用执行真实 SQLite SQL 的 REST 模拟器，尚未连接真实云数据库。CLI 确认未登录，浏览器登录不会自动授权本机 CLI。实际部署走 Cloudflare Workers Builds 从 GitHub 构建，尚未在用户账户中发布。
+状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和本地回归测试通过；Wrangler 4.170.0 的 Worker dry-run 成功，Cloudflare Builds 日志也已确认 Docker 镜像构建成功。2026-12-04 获得 OAuth 后直接查询目标账户，普通账户接口返回 200，但 `/containers/me` 返回 401、错误码 1000，明确说明该账户缺少 Workers Paid 的 Containers 访问资格。需先在目标账户开通 Workers Paid，才能继续云端发布；尚未验证真实云端 D1 或支付。
 
 ## 1. 连接仓库，创建 Worker（不是 Pages）
 
@@ -55,6 +55,18 @@ My Profile → API Tokens → Create Token → Create Custom Token：
 保存设置并重新部署。第一次创建容器可能需要几分钟。
 
 ## 构建在 `/containers/me` 失败时
+
+### 已确认的本账户根因（2026-12-04）
+
+目标账户 `eb6d3c23fe2d2334bffb9bc55a67e804` 的实际 API 响应：
+
+```text
+HTTP 401 · error code 1000
+Unauthorized: You do not have access to Cloudflare Containers.
+Deploying containers requires the Workers Paid plan.
+```
+
+处理：打开目标账户的 Workers 计划页 https://dash.cloudflare.com/?to=/:account/workers/plans ，按页面列出的价格开通 **Workers Paid**（不是域名的 Pro/Business 套餐），然后重试 main 分支构建。只增补 Token 权限无法绕过套餐要求。账户套餐变更须由账户持有人确认，不能由诊断脚本自动购买。
 
 仓库内的构建预检查会在 Wrangler 的 custom build 阶段，用实际 `CLOUDFLARE_API_TOKEN` 查询同一账户的 `/containers/me`，输出 HTTP 状态、错误码、错误说明和 cf-ray，不输出 Token 或成功响应中的账户细节。现有 Deploy command 不需要改；GitHub 更新后新构建自动执行。429/5xx 或网络中断最多重试三次，401/403 不盲目重试。
 
