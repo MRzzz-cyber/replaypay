@@ -36,6 +36,7 @@ test('Cloudflare gateway shares cold startup and forwards each request once', as
       assert.equal(opts.enableInternet, true);
       this.running = true;
     },
+    monitor() { return new Promise(() => {}); },
     async setInactivityTimeout() {},
     getTcpPort() { return { async fetch(input: Request | string) {
       if (typeof input === 'string') return new Response('{}');
@@ -76,11 +77,27 @@ test('authenticated container diagnostic redacts secrets while public errors omi
   assert.equal((await res.json()).detail, undefined);
 });
 
+test('container diagnostic captures asynchronous native boot failure', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  const env = Object.fromEntries(['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'].map(k => [k, 'private-value']));
+  const container = {
+    running: false, images: { base: 'image-id' }, start() { this.running = true; },
+    monitor: async () => { throw new Error('Native image boot failed'); },
+    async setInactivityTimeout() {},
+    getTcpPort: () => ({ fetch: async () => { throw new Error('port unavailable'); } }),
+  };
+  const c = new ReplayPayContainer({ container }, env);
+  const res = await c.fetch(new Request('https://replaypay.example/__replaypay/container-status', { headers: { 'x-admin-token': 'private-value' } }));
+  assert.equal(res.status, 503);
+  assert.equal((await res.json()).detail, 'Native image boot failed');
+});
+
 test('Cloudflare gateway never retries a paid POST on transport failure', async () => {
   const { ReplayPayContainer } = loadWorker();
   let forwards = 0;
   const container = {
     running: true,
+    monitor() { return new Promise(() => {}); },
     async setInactivityTimeout() {},
     getTcpPort() { return { async fetch(input: Request | string) {
       if (typeof input === 'string') return new Response('{}');

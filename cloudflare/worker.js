@@ -48,6 +48,7 @@ export class ReplayPayContainer extends DurableObject {
 
   async startAndWait(origin) {
     const container = this.ctx.container;
+    let startupExit;
     if (!container.running) {
       const env = {
         PORT: String(PORT), PUBLIC_URL: origin, PAYMENTS: 'on', FACILITATOR_MODE: 'local',
@@ -57,18 +58,31 @@ export class ReplayPayContainer extends DurableObject {
         if (this.env[key]) env[key] = this.env[key];
       }
       container.start({ image: container.images.base, instance: 'lite', enableInternet: true, env });
+      // start() only validates options. monitor() reports asynchronous boot/image/process failures.
+      startupExit = container.monitor().then(
+        () => ({ error: new Error('Container exited before becoming ready') }),
+        error => ({ error }),
+      );
     }
     await container.setInactivityTimeout(10 * 60 * 1000);
     const port = container.getTcpPort(PORT);
-    for (let attempt = 0; attempt < 100; attempt++) {
-      try {
-        const res = await port.fetch('http://container/health', { signal: AbortSignal.timeout(1000) });
-        await res.body?.cancel();
-        if (res.ok) return;
-      } catch { /* readiness retries never replay a paid request */ }
-      await scheduler.wait(200);
+    let finished = false;
+    const readiness = async () => {
+      for (let attempt = 0; attempt < 100 && !finished; attempt++) {
+        try {
+          const res = await port.fetch('http://container/health', { signal: AbortSignal.timeout(1000) });
+          await res.body?.cancel();
+          if (res.ok) return;
+        } catch { /* readiness retries never replay a paid request */ }
+        await scheduler.wait(200);
+      }
+      throw new Error('Container startup timed out');
+    };
+    try {
+      await (startupExit ? Promise.race([readiness(), startupExit.then(({ error }) => { throw error; })]) : readiness());
+    } finally {
+      finished = true;
     }
-    throw new Error('Container startup timed out');
   }
 }
 
