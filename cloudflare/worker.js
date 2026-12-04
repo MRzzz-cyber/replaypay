@@ -3,11 +3,26 @@ import { DurableObject } from 'cloudflare:workers';
 const PORT = 4021;
 const REQUIRED = ['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'];
 
+function safeContainerError(error, env) {
+  let message = String(error?.message ?? 'Unknown container error');
+  for (const [key, value] of Object.entries(env)) {
+    if (!/KEY|TOKEN/i.test(key) || typeof value !== 'string' || !value) continue;
+    for (const form of [value, JSON.stringify(value).slice(1, -1), encodeURIComponent(value)]) {
+      message = message.split(form).join('[REDACTED]');
+    }
+  }
+  return message.replace(/Bearer\s+[^\s"<>]+/gi, 'Bearer [REDACTED]').slice(0, 1200);
+}
+
 // Exactly one server instance: D1 holds payment locks, baselines and HCS outbox across restarts.
 export class ReplayPayContainer extends DurableObject {
   starting;
 
   async fetch(request) {
+    const diagnostic = new URL(request.url).pathname === '/__replaypay/container-status';
+    if (diagnostic && (!this.env.ADMIN_TOKEN || request.headers.get('x-admin-token') !== this.env.ADMIN_TOKEN)) {
+      return Response.json({ ok: false, error: 'UNAUTHORIZED' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    }
     const missing = REQUIRED.filter(key => !this.env[key]);
     if (missing.length) {
       return Response.json({ ok: false, error: 'DEPLOYMENT_NOT_CONFIGURED', missing }, { status: 503 });
@@ -16,14 +31,17 @@ export class ReplayPayContainer extends DurableObject {
     this.starting ??= this.startAndWait(origin).finally(() => { this.starting = undefined; });
     try {
       await this.starting;
+      if (diagnostic) return Response.json({ ok: true, running: this.ctx.container.running }, { headers: { 'Cache-Control': 'no-store' } });
       const url = new URL(request.url);
       url.protocol = 'http:';
       url.host = 'container';
       const forwarded = new Request(url, request);
       forwarded.headers.delete('host');
       return await this.ctx.container.getTcpPort(PORT).fetch(forwarded);
-    } catch {
-      // Do not log exceptions containing runtime environment/secrets.
+    } catch (error) {
+      const detail = safeContainerError(error, this.env);
+      console.error('ReplayPay container failure:', detail);
+      if (diagnostic) return Response.json({ ok: false, error: 'CONTAINER_UNAVAILABLE', detail }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
       return Response.json({ ok: false, error: 'CONTAINER_UNAVAILABLE', retryable: true }, { status: 503 });
     }
   }

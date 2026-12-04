@@ -54,6 +54,28 @@ test('Cloudflare gateway shares cold startup and forwards each request once', as
   assert.equal(forwards, 2);
 });
 
+test('container diagnostic requires the existing admin token before starting a container', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  const c = new ReplayPayContainer({}, { ADMIN_TOKEN: 'admin-only' });
+  const res = await c.fetch(new Request('https://replaypay.example/__replaypay/container-status'));
+  assert.equal(res.status, 401);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+});
+
+test('authenticated container diagnostic redacts secrets while public errors omit details', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  const env = Object.fromEntries(['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'].map(k => [k, 'private-value']));
+  const container = { running: false, images: { base: 'image-id' }, start() { throw new Error('Startup rejected private-value'); } };
+  const c = new ReplayPayContainer({ container }, env);
+  const diagnostic = await c.fetch(new Request('https://replaypay.example/__replaypay/container-status', { headers: { 'x-admin-token': 'private-value' } }));
+  const body = await diagnostic.json();
+  assert.equal(diagnostic.status, 503);
+  assert.match(body.detail, /Startup rejected \[REDACTED\]/);
+  assert.ok(!JSON.stringify(body).includes('private-value'));
+  const res = await c.fetch(new Request('https://replaypay.example/health'));
+  assert.equal((await res.json()).detail, undefined);
+});
+
 test('Cloudflare gateway never retries a paid POST on transport failure', async () => {
   const { ReplayPayContainer } = loadWorker();
   let forwards = 0;
