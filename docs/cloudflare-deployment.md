@@ -2,7 +2,7 @@
 
 目标：固定 `https://replaypay.<你的子域名>.workers.dev`，Worker → 单实例 Node 24 Container → D1 持久化。无需让本机一直开机，也不要求本机安装 Docker。
 
-状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和本地回归测试通过；Wrangler 4.170.0 的 Worker dry-run 成功，Cloudflare Builds 日志也已确认 Docker 镜像构建成功。2026-12-04 获得 OAuth 后直接查询目标账户，普通账户接口返回 200，但 `/containers/me` 返回 401、错误码 1000，明确说明该账户缺少 Workers Paid 的 Containers 访问资格。需先在目标账户开通 Workers Paid，才能继续云端发布；尚未验证真实云端 D1 或支付。
+状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和本地回归测试通过；Wrangler 4.170.0 的 Worker dry-run 成功，Cloudflare Builds 日志也已确认 Docker 镜像构建成功。2026-12-04 获得 OAuth 后直接查询目标账户，普通账户接口返回 200，但 `/containers/me` 返回 401、错误码 1000，明确说明该账户缺少 Workers Paid 的 Containers 访问资格。2026-12-05 复查 `/containers/me` 已返回 HTTP 200，确认开通后容器访问资格生效、镜像仓库账户已准备；正在重新执行云端构建。尚未验证真实云端 D1 或支付。
 
 ## 1. 连接仓库，创建 Worker（不是 Pages）
 
