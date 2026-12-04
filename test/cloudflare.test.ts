@@ -92,6 +92,22 @@ test('container diagnostic captures asynchronous native boot failure', async () 
   assert.equal((await res.json()).detail, 'Native image boot failed');
 });
 
+test('container diagnostic reports authenticated application startup errors from readiness', async () => {
+  const { ReplayPayContainer } = loadWorker();
+  const env = Object.fromEntries(['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'].map(k => [k, 'private-value']));
+  const container = {
+    running: false, images: { base: 'image-id' }, start() { this.running = true; },
+    monitor: () => new Promise(() => {}), async setInactivityTimeout() {},
+    getTcpPort: () => ({ fetch: async (_url: string, init: { headers: Record<string, string> }) => {
+      assert.equal(init.headers['x-admin-token'], env.ADMIN_TOKEN);
+      return Response.json({ ok: false, error: 'STARTUP_FAILED', detail: 'D1 request failed (HTTP 403)' }, { status: 503 });
+    } }),
+  };
+  const c = new ReplayPayContainer({ container }, env);
+  const res = await c.fetch(new Request('https://replaypay.example/__replaypay/container-status', { headers: { 'x-admin-token': 'private-value' } }));
+  assert.equal((await res.json()).detail, 'D1 request failed (HTTP 403)');
+});
+
 test('Cloudflare gateway never retries a paid POST on transport failure', async () => {
   const { ReplayPayContainer } = loadWorker();
   let forwards = 0;

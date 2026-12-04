@@ -70,10 +70,22 @@ export class ReplayPayContainer extends DurableObject {
     const readiness = async () => {
       for (let attempt = 0; attempt < 100 && !finished; attempt++) {
         try {
-          const res = await port.fetch('http://container/health', { signal: AbortSignal.timeout(1000) });
-          await res.body?.cancel();
-          if (res.ok) return;
-        } catch { /* readiness retries never replay a paid request */ }
+          const res = await port.fetch('http://container/health', {
+            signal: AbortSignal.timeout(1000), headers: { 'x-admin-token': this.env.ADMIN_TOKEN },
+          });
+          if (res.ok) { await res.body?.cancel(); return; }
+          if (res.status === 503) {
+            const boot = await res.json().catch(() => null);
+            if (boot?.error === 'STARTUP_FAILED') {
+              const error = new Error(boot.detail ?? 'Application failed before listening');
+              error.name = 'ReplayPayStartupError';
+              throw error;
+            }
+          } else await res.body?.cancel();
+        } catch (error) {
+          if (error?.name === 'ReplayPayStartupError') throw error;
+          /* readiness retries never replay a paid request */
+        }
         await scheduler.wait(200);
       }
       throw new Error('Container startup timed out');
