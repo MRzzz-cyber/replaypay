@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
 
 export function generateContainerGeneration(root = resolve(dirname(fileURLToPath(import.meta.url)), '..')) {
   const files = ['Dockerfile', 'package.json', 'package-lock.json'];
@@ -17,6 +17,14 @@ export function generateContainerGeneration(root = resolve(dirname(fileURLToPath
   for (const file of files.map(file => file.replaceAll('\\', '/')).sort()) {
     hash.update(file); hash.update('\0');
     hash.update(readFileSync(join(root, file))); hash.update('\0');
+  }
+  const configPath = join(root, 'wrangler.jsonc');
+  if (existsSync(configPath)) {
+    const vars = JSON.parse(readFileSync(configPath, 'utf8')).vars ?? {};
+    // Only public container configuration participates; never include API tokens or private keys.
+    for (const key of ['AGENT_ACCOUNT_ID', 'HCS_TOPIC_ID', 'SELF_ACCOUNTS', 'HEDERA_KEY_TYPE', 'D1_ACCOUNT_ID', 'D1_DATABASE_ID']) {
+      hash.update(key); hash.update('\0'); hash.update(String(vars[key] ?? '')); hash.update('\0');
+    }
   }
   const generation = hash.digest('hex').slice(0, 16);
   const output = join(root, '.tmp', 'cloudflare-generation.mjs');

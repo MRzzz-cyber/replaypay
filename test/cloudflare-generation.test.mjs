@@ -19,7 +19,13 @@ test('generation tracks Docker inputs and excludes runtime secrets and its own g
     assert.equal(generateContainerGeneration(root), first);
     assert.ok(!readFileSync(join(root, '.tmp/cloudflare-generation.mjs'), 'utf8').includes('never-hash-secrets'));
     writeFileSync(join(root, 'src/main.ts'), 'version2');
-    assert.notEqual(generateContainerGeneration(root), first);
+    const second = generateContainerGeneration(root);
+    assert.notEqual(second, first);
+    writeFileSync(join(root, 'wrangler.jsonc'), JSON.stringify({ vars: { D1_DATABASE_ID: 'database-one' } }));
+    const configured = generateContainerGeneration(root);
+    assert.notEqual(configured, second);
+    writeFileSync(join(root, 'wrangler.jsonc'), JSON.stringify({ vars: { D1_DATABASE_ID: 'database-one', CF_D1_API_TOKEN: 'never-hash-secrets' } }));
+    assert.equal(generateContainerGeneration(root), configured);
   } finally {
     assert.ok(root.startsWith(parent + sep + 'generation-test-'));
     rmSync(root, { recursive: true });

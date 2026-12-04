@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { generation } from '../.tmp/cloudflare-generation.mjs';
 
 const PORT = 4021;
-const REQUIRED = ['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'];
+const REQUIRED = ['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'D1_ACCOUNT_ID', 'D1_DATABASE_ID', 'CF_D1_API_TOKEN'];
 
 function safeContainerError(error, env) {
   let message = String(error?.message ?? 'Unknown container error');
@@ -41,6 +41,11 @@ export class ReplayPayContainer extends DurableObject {
       return await this.ctx.container.getTcpPort(PORT).fetch(forwarded);
     } catch (error) {
       const detail = safeContainerError(error, this.env);
+      if (error?.name === 'ReplayPayStartupError') {
+        // The application never became ready: stop its diagnostic-only process so a later
+        // attempt can pick up corrected configuration. Never restart a paid request.
+        try { await this.ctx.container.destroy(); } catch { /* preserve the original boot error */ }
+      }
       console.error('ReplayPay container failure:', detail);
       if (diagnostic) return Response.json({ ok: false, error: 'CONTAINER_UNAVAILABLE', detail }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
       return Response.json({ ok: false, error: 'CONTAINER_UNAVAILABLE', retryable: true }, { status: 503 });
@@ -54,6 +59,7 @@ export class ReplayPayContainer extends DurableObject {
       const env = {
         PORT: String(PORT), PUBLIC_URL: origin, PAYMENTS: 'on', FACILITATOR_MODE: 'local',
         STORE_BACKEND: 'd1',
+        CF_ACCOUNT_ID: this.env.D1_ACCOUNT_ID, CF_D1_DATABASE_ID: this.env.D1_DATABASE_ID,
       };
       for (const key of [...REQUIRED, 'HCS_TOPIC_ID', 'SELF_ACCOUNTS', 'HEDERA_KEY_TYPE']) {
         if (this.env[key]) env[key] = this.env[key];

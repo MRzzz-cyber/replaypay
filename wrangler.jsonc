@@ -11,7 +11,9 @@
     "AGENT_ACCOUNT_ID": "0.0.11694686",
     "HCS_TOPIC_ID": "0.0.11715083",
     "SELF_ACCOUNTS": "0.0.11694686,0.0.11715093",
-    "HEDERA_KEY_TYPE": "ecdsa"
+    "HEDERA_KEY_TYPE": "ecdsa",
+    "D1_ACCOUNT_ID": "eb6d3c23fe2d2334bffb9bc55a67e804",
+    "D1_DATABASE_ID": "76313e46-ca5c-47eb-8ae9-38e574261bd6"
   },
   "containers": [
     {
