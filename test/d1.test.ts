@@ -9,9 +9,10 @@ import { loadConfig } from "../src/config.js";
 import { loadSkills } from "../src/skills/registry.js";
 
 /** Offline REST boundary: execute actual adapter SQL against SQLite with D1 batch transaction semantics. */
-function mockD1() {
+function mockD1(format: 'envelope' | 'array' = 'envelope') {
   const db = new DatabaseSync(":memory:");
   const batches: { sql: string; params: (string | number | null)[] }[][] = [];
+  const formats: string[] = [];
   let failSql = "";
   const request: typeof fetch = async (url, init) => {
     // Force an asynchronous boundary to catch missing awaits in callers.
@@ -21,9 +22,11 @@ function mockD1() {
     assert.equal(new Headers(init?.headers).get("authorization"), "Bearer server-secret");
     assert.equal(init?.redirect, "error");
     const body = JSON.parse(String(init?.body));
-    assert.ok(!Array.isArray(body), "D1 REST requires a batch envelope, not a bare array");
-    assert.ok(Array.isArray(body.batch));
-    const batch = body.batch as typeof batches[number];
+    const incoming = Array.isArray(body) ? 'array' : 'envelope';
+    formats.push(incoming);
+    if (incoming !== format) return Response.json({ success: false, errors: [{ code: 7500, message: 'Invalid query payload' }] }, { status: 400 });
+    const batch = (Array.isArray(body) ? body : body.batch) as typeof batches[number];
+    assert.ok(Array.isArray(batch));
     batches.push(batch);
     db.exec("BEGIN");
     try {
@@ -39,7 +42,7 @@ function mockD1() {
     }
   };
   return {
-    db, batches,
+    db, batches, formats,
     store: () => new D1Store({ accountId: "account", databaseId: "database", apiToken: "server-secret", fetch: request }),
     failOn: (sql: string) => { failSql = sql; },
   };
@@ -56,6 +59,34 @@ test("D1 configuration: auto-select with complete credentials and fail closed on
   assert.deepEqual(d1OptionsFromEnv({ CF_ACCOUNT_ID: " account ", CF_D1_DATABASE_ID: "database", CF_D1_API_TOKEN: "server-secret" }), {
     accountId: "account", databaseId: "database", apiToken: "server-secret",
   });
+});
+
+test('D1 negotiates raw-array compatibility using only read-only probes', async () => {
+  const cloud = mockD1('array');
+  try {
+    const store = cloud.store();
+    await store.migrate();
+    assert.deepEqual(cloud.formats.slice(0, 3), ['envelope', 'array', 'array']);
+    assert.deepEqual(cloud.batches[0], [{ sql: 'SELECT 1 AS replaypay_protocol_probe', params: [] }]);
+    const run = (await store.startRun(input))!;
+    await store.markAwaitingSettlement(run.id, result);
+    await store.markSettled(run.id, 'tx', 'payer', [{ kind: 'receipt', payload: {} }]);
+    assert.equal((await store.getRun(run.id))?.status, 'settled');
+    assert.deepEqual(await store.getBaseline(input.buyerRef, input.skillId), result.items);
+    assert.ok(cloud.formats.slice(1).every(f => f === 'array'));
+  } finally { cloud.db.close(); }
+});
+
+test('D1 never retries a business write with another format after negotiation', async () => {
+  let writes = 0;
+  const store = new D1Store({ accountId: 'a', databaseId: 'd', apiToken: 'server-secret', fetch: async (_url, init) => {
+    const statements = JSON.parse(String(init?.body)).batch;
+    if (statements[0].sql.startsWith('SELECT 1')) return Response.json({ success: true, result: [{ success: true, results: [{}] }] });
+    writes++;
+    return Response.json({ success: false }, { status: 400 });
+  } });
+  await assert.rejects(store.startRun(input), /HTTP 400/);
+  assert.equal(writes, 1);
 });
 
 test("D1: durable restart, unique locks, atomic settlement, replay safety and outbox retry", async () => {

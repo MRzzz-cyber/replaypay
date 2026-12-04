@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 export function sanitizedStartupMessage(error: unknown, env: NodeJS.ProcessEnv): string {
   let message = error instanceof Error ? error.message : 'Unknown application startup failure';
+  if (error && typeof error === 'object' && 'diagnosticDetail' in error && typeof error.diagnosticDetail === 'string') message += `: ${error.diagnosticDetail}`;
   for (const [key, value] of Object.entries(env)) {
     if (!/SECRET|TOKEN|PRIVATE_KEY/i.test(key) || !value) continue;
     for (const form of [value, JSON.stringify(value).slice(1, -1), encodeURIComponent(value)]) message = message.split(form).join('[REDACTED]');

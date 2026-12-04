@@ -16,26 +16,66 @@ export interface D1Options {
 export class D1Store implements StoreApi {
   private readonly endpoint: string;
   private readonly request: typeof fetch;
+  private protocol: 'envelope' | 'array' = 'envelope';
+  private protocolReady?: Promise<void>;
   constructor(private readonly options: D1Options) {
     this.endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(options.accountId)}/d1/database/${encodeURIComponent(options.databaseId)}/query`;
     this.request = options.fetch ?? fetch;
   }
 
-  private async batch(statements: Statement[]): Promise<QueryResult[]> {
-    const response = await this.request(this.endpoint, {
+  private send(statements: Statement[], protocol: 'envelope' | 'array'): Promise<Response> {
+    return this.request(this.endpoint, {
       method: "POST",
       headers: { authorization: `Bearer ${this.options.apiToken}`, "content-type": "application/json" },
-      body: JSON.stringify({ batch: statements }),
+      body: JSON.stringify(protocol === 'array' ? statements : { batch: statements }),
       signal: AbortSignal.timeout(30_000),
       redirect: "error",
     });
-    // Never include Cloudflare response bodies or credentials in public errors.
-    if (!response.ok) throw new Error(`D1 request failed (HTTP ${response.status})`);
+  }
+
+  private diagnosticError(message: string, detail: string): Error {
+    const error = new Error(message);
+    // Non-enumerable operator detail is only consumed by the authenticated boot diagnostic.
+    Object.defineProperty(error, 'diagnosticDetail', { value: detail });
+    return error;
+  }
+
+  private async rejectionDetail(response: Response): Promise<string> {
+    const body = await response.json().catch(() => null) as { errors?: { code?: number; message?: string }[]; error?: string } | null;
+    const detail = body?.errors?.slice(0, 3).map(e => `[${e.code ?? 'no-code'}] ${e.message ?? ''}`).join('; ') || (typeof body?.error === 'string' ? body.error : 'No structured D1 error');
+    return detail.split(this.options.apiToken).join('[REDACTED]').replace(/Bearer\s+[^\s"<>]+/gi, 'Bearer [REDACTED]').slice(0, 900);
+  }
+
+  private async decode(response: Response, count: number): Promise<QueryResult[]> {
+    // Public exception messages omit API response data; boot diagnostics are admin-only.
+    if (!response.ok) throw this.diagnosticError(`D1 request failed (HTTP ${response.status})`, await this.rejectionDetail(response));
     const body = await response.json() as { success?: boolean; result?: QueryResult[] };
-    if (!body.success || !Array.isArray(body.result) || body.result.length !== statements.length || body.result.some((r) => !r.success)) {
+    if (!body.success || !Array.isArray(body.result) || body.result.length !== count || body.result.some((r) => !r.success)) {
       throw new Error("D1 query failed");
     }
     return body.result;
+  }
+
+  /** Detect the accepted REST format with read-only probes, before sending any business write.
+   * Some deployed D1 APIs accept a raw array while newer schemas describe a {batch} envelope.
+   * A write is never replayed to try another format after it has been submitted.
+   */
+  private async negotiateProtocol(): Promise<void> {
+    const rejected: string[] = [];
+    for (const protocol of ['envelope', 'array'] as const) {
+      const response = await this.send([{ sql: 'SELECT 1 AS replaypay_protocol_probe', params: [] }], protocol);
+      if (response.status === 400) { rejected.push(`${protocol}: ${await this.rejectionDetail(response)}`); continue; }
+      await this.decode(response, 1);
+      this.protocol = protocol;
+      return;
+    }
+    throw this.diagnosticError('D1 request failed (HTTP 400): database/account configuration or REST query format rejected both read-only probes', rejected.join(' | '));
+  }
+
+  private async batch(statements: Statement[]): Promise<QueryResult[]> {
+    this.protocolReady ??= this.negotiateProtocol();
+    await this.protocolReady;
+    return this.decode(await this.send(statements, this.protocol), statements.length);
   }
 
   private async rows<T>(sql: string, params: Statement["params"] = []): Promise<T[]> {
