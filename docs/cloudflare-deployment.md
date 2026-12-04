@@ -2,7 +2,7 @@
 
 目标：固定 `https://replaypay.<你的子域名>.workers.dev`，Worker → 单实例 Node 24 Container → D1 持久化。无需让本机一直开机，也不要求本机安装 Docker。
 
-状态：Worker 入口、容器镜像定义、D1 适配及部署配置已完成，类型检查和本地回归测试通过；Wrangler 4.170.0 的 Worker dry-run 成功，Cloudflare Builds 日志也已确认 Docker 镜像构建成功。2026-12-04 获得 OAuth 后直接查询目标账户，普通账户接口返回 200，但 `/containers/me` 返回 401、错误码 1000，明确说明该账户缺少 Workers Paid 的 Containers 访问资格。2026-12-05 复查 `/containers/me` 已返回 HTTP 200，确认开通后容器访问资格生效、镜像仓库账户已准备；正在重新执行云端构建。尚未验证真实云端 D1 或支付。
+状态：已上线到 https://replaypay.zqsanjingshou.workers.dev 。2026-12-05 完成真实云端验证：健康检查、402 报价、两笔各 0.1 HBAR 测试网结算、幂等重放、按买家增量、422 不结算、D1 收据与账本、HCS 上链全部通过。Mirror Node 确认交易 SUCCESS，以及 HCS 收据序号 10 和 12。演示买家的 0.2 HBAR 记入 excludedRevenue，不算外部收入。另有 33 项离线测试及类型检查通过。详见 [云端验证记录](cloudflare-verification.md)。
 
 ## 1. 连接仓库，创建 Worker（不是 Pages）
 
@@ -30,7 +30,7 @@
 
 My Profile → API Tokens → Create Token → Create Custom Token：
 
-- 权限：Account → D1 → Edit（读取与更新 D1 所需）
+- 权限：Account → D1 → Read + Edit（读取与更新 D1 所需）
 - 资源范围：只选择运行 ReplayPay 的账户
 - 创建后把 token 保存到 Cloudflare Worker 的运行时 Secret 中，不要贴到聊天里或提交到 GitHub。
 
@@ -44,11 +44,9 @@ My Profile → API Tokens → Create Token → Create Custom Token：
 |---|---|---|
 | `AGENT_PRIVATE_KEY` | Secret | 本机 `.env` 的完整 Agent 测试网私钥 |
 | `ADMIN_TOKEN` | Secret | 本机 `.env` 的随机管理口令，或重新生成一个 |
-| `CF_ACCOUNT_ID` | Secret | Cloudflare Account ID |
-| `CF_D1_DATABASE_ID` | Secret | D1 Database ID |
 | `CF_D1_API_TOKEN` | Secret | 上一步创建的 D1 Token |
 
-公开配置已写入 Wrangler：收款账户 `0.0.11694686`、HCS topic `0.0.11715083`、两个自有账户的收入排除列表。不要把 `BUYER_PRIVATE_KEY` 上传到服务端。
+公开配置已写入 Wrangler：收款账户 `0.0.11694686`、HCS topic `0.0.11715083`、两个自有账户的收入排除列表，以及 `D1_ACCOUNT_ID` / `D1_DATABASE_ID`。当前数据库 ID 为 `76313e46-ca5c-47eb-8ae9-38e574261bd6`。Worker 将这两个普通配置传给容器内的 `CF_ACCOUNT_ID` / `CF_D1_DATABASE_ID`；旧的同名 CF_ Secret 不再作为 ID 来源。不要把 `BUYER_PRIVATE_KEY` 上传到服务端。
 
 `PUBLIC_URL` 由 Worker 从固定访问域名生成，云端强制启用 D1 和 x402 真付款；不使用本机临时隧道地址。
 
@@ -88,6 +86,13 @@ Deploying containers requires the Workers Paid plan.
 4. 使用本地买家模板购买，确认 200 和真实结算交易。
 5. 靶页断言失败返回 422，确认没有结算。
 6. 验证 HCS outbox 进入 sent；再次部署/重启后幂等键仍指向原 run，基线仍在。
+
+## 启动诊断与版本更新
+
+- 构建时根据 Docker 输入和非敏感的运行配置生成版本指纹，Worker 路由到该版本专用的容器实例。新代码不会继续使用旧的启动失败进程；D1 数据由所有版本共享。
+- 程序启动失败时，受保护的 `/__replaypay/container-status` 可通过 `x-admin-token` 获取脱敏错误。公开请求只返回通用 503，不包含配置值。确认程序未就绪时会停止诊断进程，让下一次启动读取修正后的配置。
+- D1 在提交写入前只用 `SELECT 1` 检查 REST 批量格式；写入提交后不会切换格式重试。已实测定位的 `Invalid property: databaseId => Invalid uuid` 通过把核对后的公开 ID 写入配置解决。
+- 显式运行 `node --import tsx scripts/verify-cloudflare.ts` 可做真实测试网闭环验证，使用本地演示买家和管理口令。该脚本会产生测试网付款，不属于 `npm test` 的离线测试。
 
 ## 架构与边界
 

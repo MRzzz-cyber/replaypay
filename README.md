@@ -70,13 +70,14 @@ Publish ENS records: `npm run ens:records` prints the text records for each skil
 
 ## Cloudflare deployment
 
-Deploy through Workers Builds connected to this GitHub repository, using `npm run deploy:cloudflare` as the deploy command. The Worker routes to a Node 24 Container; D1 persists runs, buyer baselines and the HCS outbox across container restarts. See [deployment steps](docs/cloudflare-deployment.md) for account setup and runtime secrets. The current image supports HTTP skills; it does not include Chrome. Deployment must be completed in the account before a fixed public URL is available.
+Deploy through Workers Builds connected to this GitHub repository, using `npm run deploy:cloudflare` as the deploy command. The Worker routes to a Node 24 Container; D1 persists runs, buyer baselines and the HCS outbox across container restarts. See [deployment steps](docs/cloudflare-deployment.md) for account setup and runtime secrets. The live backend is https://replaypay.zqsanjingshou.workers.dev — [health](https://replaypay.zqsanjingshou.workers.dev/health), [skills](https://replaypay.zqsanjingshou.workers.dev/skills), [ledger](https://replaypay.zqsanjingshou.workers.dev/ledger). Real testnet payment, idempotent replay, 422 without settlement and HCS receipts have passed [cloud verification](docs/cloudflare-verification.md). The current image supports HTTP skills; it does not include Chrome.
 
 ## Status
 - [x] Skill engine: declarative extract, checks, per-buyer diff. Live skill on hedera.com/blog.
 - [x] Server: x402 verify → replay → settle-on-success, idempotency, 422 no-charge, receipts, ledger API
 - [x] HCS outbox writer, buyer kit with ENS quote check, stdio MCP
-- [ ] Live testnet run with real accounts (needs keys) · ENS names on Sepolia · public URL
+- [x] Fixed Cloudflare HTTPS backend, D1 persistence, real testnet payment, HCS receipts and failure without settlement
+- [ ] ENS names on Sepolia
 - [ ] Paid self-repair (422 → ROI check → buy a new locator via x402) · dashboard on live data
 
 ## Honesty notes
