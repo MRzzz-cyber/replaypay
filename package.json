@@ -8,7 +8,7 @@
     "scripts":  {
                     "dev":  "tsx src/main.ts",
                     "deploy:cloudflare": "npx --yes wrangler@4.170.0 deploy",
-                    "test":  "node --import tsx --test test/*.test.ts",
+                    "test":  "node --import tsx --test test/*.test.ts test/*.test.mjs",
                     "typecheck":  "tsc --noEmit",
                     "buy":  "tsx examples/buy-a-skill.ts",
                     "mcp":  "tsx src/buyer/mcp.ts",

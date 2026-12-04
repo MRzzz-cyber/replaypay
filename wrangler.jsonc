@@ -1,6 +1,9 @@
 {
   "$schema": "https://unpkg.com/wrangler@4.170.0/config-schema.json",
   "name": "replaypay",
+  "account_id": "eb6d3c23fe2d2334bffb9bc55a67e804",
+  "build": { "command": "node scripts/cloudflare-preflight.mjs" },
+  "preview_urls": false,
   "main": "cloudflare/worker.js",
   "compatibility_date": "2026-12-03",
   "workers_dev": true,

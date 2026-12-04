@@ -54,6 +54,18 @@ My Profile → API Tokens → Create Token → Create Custom Token：
 
 保存设置并重新部署。第一次创建容器可能需要几分钟。
 
+## 构建在 `/containers/me` 失败时
+
+仓库内的构建预检查会在 Wrangler 的 custom build 阶段，用实际 `CLOUDFLARE_API_TOKEN` 查询同一账户的 `/containers/me`，输出 HTTP 状态、错误码、错误说明和 cf-ray，不输出 Token 或成功响应中的账户细节。现有 Deploy command 不需要改；GitHub 更新后新构建自动执行。429/5xx 或网络中断最多重试三次，401/403 不盲目重试。
+
+- Docker 镜像成功不代表容器账户可用；Wrangler 在镜像上传前会查询此接口。
+- 官方 Containers 仅支持 Workers Paid；Cloudflare Free 套餐不包含 Containers。必须核对部署目标账户本身的套餐，D1 可用或 Token 权限齐全不能证明 Containers 已开通。
+- Builds 的部署 Token 与 `CF_D1_API_TOKEN` 运行时 Secret 是两套凭证。检查实际选中的 user token、账户范围，以及是否有同名 `CLOUDFLARE_API_TOKEN` 构建变量覆盖它。
+- 不能仅凭 Wrangler 的通用报错断言是权限问题。HTTP 200 但缺少标准 success/result 结构也可能被 Wrangler 拒绝。
+- 若账户为 Paid 且正确 Token 的接口调用仍失败，保留预检查中的 HTTP、错误码和 cf-ray，供 Cloudflare 支持定位；不要贴出完整 Token。
+
+参考：[Containers 套餐价格](https://developers.cloudflare.com/containers/platform/pricing/) · [Build API Token](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/#api-token)
+
 ## 5. 验证部署
 
 把实际 `workers.dev` 地址发给开发助手即可继续检查，它不是私密信息。
