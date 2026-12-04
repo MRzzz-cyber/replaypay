@@ -1,24 +1,21 @@
-/**
- * Print the ENS text records each skill should publish (copy them into app.ens.domains on Sepolia).
- * Run: npm run ens:records
- */
-import { loadConfig } from "../src/config.js";
-import { loadSkills } from "../src/skills/registry.js";
-import { HBAR, NETWORK } from "../src/env.js";
+/** Print verified live-backend ENS records. This command produces an unsigned publication preview. */
+import 'dotenv/config';
+import { parseArgs } from 'node:util';
+import { loadPublicationRecords, DEFAULT_BACKEND } from '../src/ens/catalog.js';
 
-const cfg = loadConfig();
-for (const def of loadSkills(cfg.skillsDir).values()) {
-  console.log(`\n# ${def.ens ?? `${def.id}.skills.<your-name>.eth`}   (${def.name})`);
-  const records: Record<string, string> = {
-    url: `${cfg.publicUrl}/skills/${def.id}/run`,
-    "x402.network": NETWORK,
-    "x402.payTo": cfg.agentAccountId || "<AGENT_ACCOUNT_ID>",
-    "x402.asset": HBAR,
-    "x402.price": def.priceTinybar,
-    "skill.version": def.version,
-    "skill.schema": `${cfg.publicUrl}/skills/${def.id}`,
-    description: def.description,
-  };
-  for (const [k, v] of Object.entries(records)) console.log(`${k.padEnd(14)} ${v}`);
+try {
+  const { values } = parseArgs({ options: { url: { type: 'string' }, parent: { type: 'string' }, json: { type: 'boolean' } } });
+  const result = await loadPublicationRecords(values.url ?? process.env.ENS_BACKEND_URL ?? DEFAULT_BACKEND, values.parent ?? process.env.ENS_PARENT_NAME ?? undefined);
+  if (values.json) console.log(JSON.stringify(result, null, 2));
+  else {
+    console.log(`Sepolia ENS record preview · live backend: ${result.backend}`);
+    for (const record of result.records) {
+      console.log(`\n# ${record.name}`);
+      for (const [key, value] of Object.entries(record.texts)) console.log(`${key.padEnd(14)} ${value}`);
+    }
+    console.log('\nRun npm run ens:plan for ownership, resolver, current-value and transaction checks.');
+  }
+} catch (error) {
+  console.error(error instanceof Error ? error.message : 'ENS record preview failed');
+  process.exitCode = 1;
 }
-if (cfg.publicUrl.includes("127.0.0.1")) console.log("\n⚠️ PUBLIC_URL is local. Set it to your tunnel/deployment URL before publishing records.");

@@ -1,51 +1,27 @@
-/**
- * 验证 3：ENS 解析（买家只凭名字就能找到服务）。
- * 运行：npm run check:ens                 读取 .env 的 ENS_NAME（Sepolia）
- *       npm run check:ens -- <名字>        临时指定名字
- *       npm run check:ens -- vitalik.eth mainnet   用主网已知名字测试读取链路
- */
-import { createPublicClient, http } from "viem";
-import { mainnet, sepolia } from "viem/chains";
-import { normalize } from "viem/ens";
-import { optional } from "../src/env.js";
+/** Verify usable ReplayPay ENS discovery on Sepolia; optional mainnet mode only checks resolver connectivity. */
+import { createPublicClient, http } from 'viem';
+import { mainnet } from 'viem/chains';
+import { normalize } from 'viem/ens';
+import { optional } from '../src/env.js';
+import { resolveEnsSkill } from '../src/ens/read.js';
 
 const args = process.argv.slice(2);
-const useMainnet = args.includes("mainnet");
-const name = args.find((a) => a.includes(".")) ?? optional("ENS_NAME");
-if (!name) {
-  console.error("❌ 请提供名字：在 .env 填 ENS_NAME，或运行 npm run check:ens -- 你的名字.eth");
-  process.exit(1);
-}
-
-const client = createPublicClient({
-  chain: useMainnet ? mainnet : sepolia,
-  transport: http(useMainnet ? "https://ethereum-rpc.publicnode.com" : optional("SEPOLIA_RPC_URL", "https://ethereum-sepolia-rpc.publicnode.com")),
-});
-
-// ReplayPay 约定的记录键（PRD §7 F4）
-const KEYS = ["url", "description", "x402.network", "x402.payTo", "x402.asset", "x402.price", "skill.version", "skill.schema", "avatar", "com.twitter"];
-
+const name = args.find(a => a !== 'mainnet' && !a.startsWith('--')) ?? optional('ENS_NAME');
 try {
-  const normalized = normalize(name);
-  console.log(`🔎 在 ${useMainnet ? "Ethereum 主网" : "Sepolia"} 上解析 ${normalized}`);
-  const [address, resolver] = await Promise.all([
-    client.getEnsAddress({ name: normalized }),
-    client.getEnsResolver({ name: normalized }).catch(() => null),
-  ]);
-  console.log(`  地址：${address ?? "(未设置)"}`);
-  console.log(`  Resolver：${resolver ?? "(未找到)"}`);
-  let found = 0;
-  for (const key of KEYS) {
-    const value = await client.getEnsText({ name: normalized, key }).catch(() => null);
-    if (value) {
-      found++;
-      console.log(`  text[${key}] = ${value}`);
-    }
+  if (!name) throw new Error('Provide the skill ENS name: npm run check:ens -- news.skills.your-name.eth');
+  if (args.includes('mainnet')) {
+    const client = createPublicClient({ chain: mainnet, transport: http('https://ethereum-rpc.publicnode.com', { timeout: 15_000, retryCount: 1 }) });
+    if (await client.getChainId() !== 1) throw new Error('Expected Ethereum mainnet RPC for connectivity mode');
+    const ens = normalize(name.trim());
+    const resolver = await client.getEnsResolver({ name: ens });
+    if (!resolver) throw new Error(`${ens} has no effective mainnet resolver`);
+    console.log(JSON.stringify({ mode: 'mainnet-connectivity-only', name: ens, resolver }, null, 2));
+  } else {
+    const record = await resolveEnsSkill(name);
+    console.log('Sepolia ReplayPay ENS discovery verified:');
+    console.log(JSON.stringify(record, null, 2));
   }
-  const noResolver = !resolver || /^0x0+$/.test(resolver);
-  if (noResolver) throw new Error(`${normalized} 在这条链上还没有注册（或没有设置 resolver）`);
-  console.log(found ? `\n🎉 验证 3 通过：读到 ${found} 条记录。` : "\n✅ 名字可解析，但还没有设置 ReplayPay 的 text 记录。");
-} catch (err) {
-  console.error("❌ 验证 3 失败：", err instanceof Error ? err.message : err);
+} catch (error) {
+  console.error('ENS verification failed:', error instanceof Error ? error.message : 'Unknown ENS error');
   process.exitCode = 1;
 }

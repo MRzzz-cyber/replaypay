@@ -15,6 +15,15 @@ test("buyer signs only quotes that match the ENS record and the cap", () => {
   assert.match(checkQuote(quote, record, 5_000_000n)!, /cap/);
 });
 
+test('buyer rejects malformed or nonpositive quote amounts without throwing and permits discounts', () => {
+  for (const amount of ['-1', '0', '', ' 1', '0x10', '1.5', '1e3', '001']) {
+    assert.match(checkQuote({ ...quote, amount }, record, 50_000_000n)!, /positive decimal integer/);
+  }
+  assert.match(checkQuote(quote, { ...record, price: '-10' }, 50_000_000n)!, /published price/);
+  assert.match(checkQuote(quote, record, -1n)!, /cap must be positive/);
+  assert.equal(checkQuote({ ...quote, amount: '9000000' }, record, 50_000_000n), null);
+});
+
 test("outbox: rows are marked sent only after HCS accepts them, failures retry", async () => {
   const store = new Store(":memory:");
   store.enqueue("receipt", { a: 1 }, "run_1");

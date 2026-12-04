@@ -13,6 +13,8 @@
                     "buy":  "tsx examples/buy-a-skill.ts",
                     "mcp":  "tsx src/buyer/mcp.ts",
                     "ens:records":  "tsx scripts/ens-records.ts",
+                     "ens:plan": "tsx scripts/ens-plan.ts",
+                     "ens:publish": "tsx scripts/ens-publish.ts",
                     "check:hedera":  "tsx scripts/check-hedera.ts",
                     "check:ens":  "tsx scripts/check-ens.ts",
                     "create:buyer":  "tsx scripts/create-buyer.ts",

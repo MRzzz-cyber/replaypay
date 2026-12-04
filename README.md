@@ -17,7 +17,7 @@ ReplayPay sells **results, not browser hours**. You pay 0.1 HBAR per run, paymen
 buyer agent
  ① resolve("news.skills.replaypay.eth")        → url · x402.network · payTo · asset · price   (ENS, Sepolia)
  ② POST url  (Idempotency-Key, params)          ← 402 quote
- ③ check quote == ENS records, ≤ cap → sign locally → retry with payment
+ ③ check terms against ENS; amount ≤ published price and cap → sign locally → retry with payment
  ④ ReplayPay: verify → idempotency lock → deterministic replay (no LLM) → checks → per-buyer diff
       ├─ pass → x402 settles 0.1 ℏ → receipt + revenue queued to HCS   ← 200 { data, diff, receipt }
       └─ fail → no settlement, key released                          ← 422 { ok:false, charged:false }
@@ -66,7 +66,7 @@ MCP (Claude Desktop / Cursor), running on the buyer's machine:
   "env": { "BUYER_ACCOUNT_ID": "0.0.x", "BUYER_PRIVATE_KEY": "0x…", "BUYER_MAX_TINYBAR": "50000000" } } } }
 ```
 
-Publish ENS records: `npm run ens:records` prints the text records for each skill.
+ENS publication: `npm run ens:records` previews terms from the live backend; `npm run ens:plan` checks Sepolia ownership/resolver and generates unsigned transactions. After registration and review, `npm run ens:publish -- --plan <file> --approve <digest>` explicitly submits and verifies approved records. See [ENS deployment](docs/ens-deployment.md). Actual name registration and a user-controlled Sepolia wallet are still required.
 
 ## Cloudflare deployment
 
@@ -77,7 +77,8 @@ Deploy through Workers Builds connected to this GitHub repository, using `npm ru
 - [x] Server: x402 verify → replay → settle-on-success, idempotency, 422 no-charge, receipts, ledger API
 - [x] HCS outbox writer, buyer kit with ENS quote check, stdio MCP
 - [x] Fixed Cloudflare HTTPS backend, D1 persistence, real testnet payment, HCS receipts and failure without settlement
-- [ ] ENS names on Sepolia
+- [x] ENS record validation, ownership/resolver preflight, unsigned publication plans, explicit approval and readback
+- [ ] Register owned ENS names on Sepolia and verify real name-based payment
 - [ ] Paid self-repair (422 → ROI check → buy a new locator via x402) · dashboard on live data
 
 ## Honesty notes
