@@ -20,7 +20,7 @@ try {
   writeFileSync(out, JSON.stringify(plan, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
   if (values.json) console.log(JSON.stringify(plan, null, 2));
   else {
-    console.log(`Sepolia (${plan.chainId}) · unsigned publication plan`);
+    console.log(`Sepolia (${plan.chainId}) · ENS ${plan.protocol ?? 'v1'} unsigned publication plan`);
     console.log(`Backend: ${plan.backend}`);
     console.log(`Publisher: ${plan.publisher ?? '(select your Sepolia wallet)'}`);
     for (const entry of plan.entries) {

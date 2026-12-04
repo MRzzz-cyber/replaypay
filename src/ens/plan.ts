@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { createPublicClient, encodeFunctionData, http, parseAbi, zeroAddress, type Address, type Hex } from 'viem';
+import { createPublicClient, encodeFunctionData, http, parseAbi, zeroAddress, toHex, type Address, type Hex } from 'viem';
 import { sepolia } from 'viem/chains';
-import { namehash, normalize } from 'viem/ens';
+import { namehash, normalize, packetToBytes } from 'viem/ens';
 import { recordFromTexts } from './records.js';
+import { createEnsV2PublicationReader } from './v2.js';
 
 export const ENS_REGISTRY = '0x00000000000C2E074eC69A0dFb2997BA6C7d2e1e' as const;
 export const SEPOLIA_PUBLIC_RESOLVER = '0xE99638b40E4Fff0129D56f03b55b6bbC4BBE49b5' as const;
@@ -13,7 +14,13 @@ export const ENS_RESOLVER_ABI = parseAbi([
   'function multicall(bytes[] data) returns (bytes[] results)',
 ]);
 
+export const ENS_V2_RESOLVER_WRITE_ABI = parseAbi([
+  'function setText(bytes name, string key, string value)',
+  'function multicall(bytes[] data) returns (bytes[] results)',
+]);
+
 export interface EnsPublicationReader {
+  protocol?: 'v1' | 'v2';
   getChainId(): Promise<number>;
   owner(name: string): Promise<Address>;
   resolver(name: string): Promise<Address>;
@@ -27,6 +34,7 @@ export interface PublicationPlanEntry {
   proposed: Record<string, string>;
   changes: { key: string; current: string | null; proposed: string }[];
   resolver: Address;
+  resolverVersion: 'v1' | 'v2';
   owner: Address;
   prerequisites: string[];
   simulation: 'not-requested' | 'blocked' | 'passed' | 'failed';
@@ -36,6 +44,7 @@ export interface PublicationPlanEntry {
 export interface PublicationPlan {
   version: 1;
   chainId: 11155111;
+  protocol?: 'v1' | 'v2';
   backend: string;
   publisher: Address | null;
   entries: PublicationPlanEntry[];
@@ -50,8 +59,14 @@ export interface PublicationPlanInput {
 
 /** Public reads and eth_call only: this client has no signer or write capability. */
 export function createPublicationReader(rpcUrl: string): EnsPublicationReader {
+  return createEnsV2PublicationReader(rpcUrl);
+}
+
+/** Explicit legacy diagnostics; the active Sepolia default is ENSv2. */
+export function createLegacyPublicationReader(rpcUrl: string): EnsPublicationReader {
   const client = createPublicClient({ chain: sepolia, transport: http(rpcUrl, { timeout: 15_000, retryCount: 1 }) });
   return {
+    protocol: 'v1',
     getChainId: () => client.getChainId(),
     owner: name => client.readContract({ address: ENS_REGISTRY, abi: ENS_REGISTRY_ABI, functionName: 'owner', args: [namehash(name)] }),
     resolver: name => client.readContract({ address: ENS_REGISTRY, abi: ENS_REGISTRY_ABI, functionName: 'resolver', args: [namehash(name)] }),
@@ -93,10 +108,13 @@ export async function buildPublicationPlan(input: PublicationPlanInput, reader: 
     const prerequisites = nodes.filter(node => isZero(node.owner)).reverse().map(node =>
       node.name.split('.').length === 2 ? `Register ${node.name} on Sepolia.` : `Create subname ${node.name} on Sepolia.`);
     const configured = !isZero(leaf.resolver);
-    const resolver = configured ? leaf.resolver : SEPOLIA_PUBLIC_RESOLVER;
-    if (!configured) prerequisites.push(`Set the exact-node resolver for ${name} to ${resolver}.`);
-    const hasCode = await rpc(() => reader.hasCode(resolver), `checking resolver code for ${name}`);
-    if (!hasCode) prerequisites.push(`Deploy or select a resolver with contract code for ${name}.`);
+    const protocol = reader.protocol ?? 'v1';
+    const resolver = configured ? leaf.resolver : protocol === 'v2' ? zeroAddress : SEPOLIA_PUBLIC_RESOLVER;
+    if (!configured) prerequisites.push(protocol === 'v2'
+      ? `Configure an ENSv2-compatible exact-node resolver for ${name}.`
+      : `Set the exact-node resolver for ${name} to ${resolver}.`);
+    const hasCode = !isZero(resolver) && await rpc(() => reader.hasCode(resolver), `checking resolver code for ${name}`);
+    if (!isZero(resolver) && !hasCode) prerequisites.push(`Deploy or select a resolver with contract code for ${name}.`);
     const current: Record<string, string | null> = {};
     for (const key of Object.keys(texts)) {
       current[key] = !isZero(leaf.owner) && configured && hasCode
@@ -106,19 +124,34 @@ export async function buildPublicationPlan(input: PublicationPlanInput, reader: 
     const changes = Object.entries(texts).filter(([key, value]) => (current[key] ?? '') !== value)
       .map(([key, proposed]) => ({ key, current: current[key], proposed }));
     const entry: PublicationPlanEntry = {
-      name, current, proposed: texts, changes, resolver, owner: leaf.owner, prerequisites,
+      name, current, proposed: texts, changes, resolver, resolverVersion: protocol, owner: leaf.owner, prerequisites,
       simulation: prerequisites.length ? 'blocked' : 'not-requested', ready: false,
     };
-    if (changes.length) {
-      const calls = changes.map(({ key, proposed }) => encodeFunctionData({ abi: ENS_RESOLVER_ABI, functionName: 'setText', args: [namehash(name), key, proposed] }));
-      entry.transaction = { to: resolver, data: encodeFunctionData({ abi: ENS_RESOLVER_ABI, functionName: 'multicall', args: [calls] }), value: '0x0' };
+    if (changes.length && !isZero(resolver)) {
+      const transaction = (version: 'v1' | 'v2'): NonNullable<PublicationPlanEntry['transaction']> => {
+        const abi = version === 'v2' ? ENS_V2_RESOLVER_WRITE_ABI : ENS_RESOLVER_ABI;
+        const node = version === 'v2' ? toHex(packetToBytes(name)) : namehash(name);
+        const calls = changes.map(({ key, proposed }) => encodeFunctionData({ abi, functionName: 'setText', args: [node, key, proposed] }));
+        return { to: resolver, data: encodeFunctionData({ abi, functionName: 'multicall', args: [calls] }), value: '0x0' };
+      };
+      entry.transaction = transaction(protocol);
       if (input.publisher && !prerequisites.length) {
         try {
           await reader.simulate(resolver, entry.transaction.data, input.publisher);
           entry.simulation = 'passed';
         } catch {
-          entry.simulation = 'failed';
-          prerequisites.push(`Resolver simulation failed for ${name}; verify publisher authorization and resolver configuration.`);
+          // Migrated names may still use a legacy resolver. Compatibility is checked with
+          // eth_call before approval; no write is submitted to discover the ABI.
+          if (protocol === 'v2') {
+            try {
+              const legacy = transaction('v1');
+              await reader.simulate(resolver, legacy.data, input.publisher);
+              entry.transaction = legacy;
+              entry.resolverVersion = 'v1';
+              entry.simulation = 'passed';
+            } catch { entry.simulation = 'failed'; }
+          } else entry.simulation = 'failed';
+          if (entry.simulation === 'failed') prerequisites.push(`Resolver simulation failed for ${name}; verify publisher authorization and resolver configuration.`);
         }
       }
     }
@@ -130,5 +163,5 @@ export async function buildPublicationPlan(input: PublicationPlanInput, reader: 
     name: entry.name, to: entry.transaction!.to.toLowerCase(), data: entry.transaction!.data,
   })).sort((a, b) => compare(a.name, b.name));
   const approvalDigest = createHash('sha256').update(JSON.stringify({ chainId, publisher: publisher?.toLowerCase() ?? null, transactions })).digest('hex');
-  return { version: 1, chainId: 11155111, backend: input.backend, publisher, entries, ready: entries.every(entry => entry.ready), approvalDigest };
+  return { version: 1, chainId: 11155111, protocol: reader.protocol ?? 'v1', backend: input.backend, publisher, entries, ready: entries.every(entry => entry.ready), approvalDigest };
 }

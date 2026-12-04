@@ -26,7 +26,7 @@ buyer agent
 ## Stack
 | Layer | Choice |
 |---|---|
-| Discovery | ENS subnames on Sepolia, text records read with `viem` |
+| Discovery | ENSv2 subnames on Sepolia, Universal Resolver reads with `viem`, exact-node publication preflight |
 | Payments | `@x402/hedera` + `@x402/express` + `@x402/fetch`, native HBAR, in-process facilitator (agent pays the fee) |
 | Receipts and ledger | Hedera Consensus Service via `@hiero-ledger/sdk`, written through a SQLite outbox |
 | Execution | Declarative skills (`skills/*.json`): HTTP fetch, or headless [agent-browser](https://github.com/vercel-labs/agent-browser) for client-rendered pages |
@@ -77,7 +77,7 @@ Deploy through Workers Builds connected to this GitHub repository, using `npm ru
 - [x] Server: x402 verify → replay → settle-on-success, idempotency, 422 no-charge, receipts, ledger API
 - [x] HCS outbox writer, buyer kit with ENS quote check, stdio MCP
 - [x] Fixed Cloudflare HTTPS backend, D1 persistence, real testnet payment, HCS receipts and failure without settlement
-- [x] ENS record validation, ownership/resolver preflight, unsigned publication plans, explicit approval and readback
+- [x] ENSv2 record validation, exact-owner/resolver preflight, DNS-name writes, explicit approval and readback
 - [ ] Register owned ENS names on Sepolia and verify real name-based payment
 - [ ] Paid self-repair (422 → ROI check → buy a new locator via x402) · dashboard on live data
 
