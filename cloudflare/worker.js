@@ -1,4 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
+import { generation } from '../.tmp/cloudflare-generation.mjs';
 
 const PORT = 4021;
 const REQUIRED = ['AGENT_ACCOUNT_ID', 'AGENT_PRIVATE_KEY', 'ADMIN_TOKEN', 'CF_ACCOUNT_ID', 'CF_D1_DATABASE_ID', 'CF_D1_API_TOKEN'];
@@ -100,6 +101,6 @@ export class ReplayPayContainer extends DurableObject {
 
 export default {
   fetch(request, env) {
-    return env.REPLAYPAY.getByName('replaypay-server-v1').fetch(request);
+    return env.REPLAYPAY.getByName(`replaypay-server-${generation}`).fetch(request);
   },
 };

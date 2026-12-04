@@ -1,5 +1,29 @@
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+import { resolve, dirname, join } from 'node:path';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs';
+
+export function generateContainerGeneration(root = resolve(dirname(fileURLToPath(import.meta.url)), '..')) {
+  const files = ['Dockerfile', 'package.json', 'package-lock.json'];
+  const collect = dir => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) collect(path);
+      else if (entry.isFile()) files.push(path);
+    }
+  };
+  collect('src'); collect('skills');
+  const hash = createHash('sha256');
+  for (const file of files.map(file => file.replaceAll('\\', '/')).sort()) {
+    hash.update(file); hash.update('\0');
+    hash.update(readFileSync(join(root, file))); hash.update('\0');
+  }
+  const generation = hash.digest('hex').slice(0, 16);
+  const output = join(root, '.tmp', 'cloudflare-generation.mjs');
+  mkdirSync(dirname(output), { recursive: true });
+  writeFileSync(output, `// Generated from Docker inputs, excluding runtime secrets.\nexport const generation = '${generation}';\n`);
+  return generation;
+}
 
 export const ACCOUNT_ID = 'eb6d3c23fe2d2334bffb9bc55a67e804';
 const transient = new Set([429, 500, 502, 503, 504]);
@@ -71,6 +95,7 @@ export async function main(env = process.env) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  console.log(`[ReplayPay preflight] Container generation ${generateContainerGeneration()}`);
   main().catch(error => {
     // Only known, sanitized preflight messages. Do not dump request/response objects or environment.
     console.error(error.message);

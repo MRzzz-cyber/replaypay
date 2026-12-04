@@ -3,17 +3,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
-function loadWorker() {
+function loadWorker(generation = 'test-generation') {
   const source = readFileSync('cloudflare/worker.js', 'utf8')
     .replace("import { DurableObject } from 'cloudflare:workers';", '')
+    .replace("import { generation } from '../.tmp/cloudflare-generation.mjs';", '')
     .replace('export class ReplayPayContainer', 'class ReplayPayContainer')
     .replace('export default {', 'const worker = {');
   return runInNewContext(source + '\n({ ReplayPayContainer, worker });', {
     DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} },
-    Request, Response, URL, AbortSignal,
+    Request, Response, URL, AbortSignal, generation,
     scheduler: { wait: async () => undefined },
   });
 }
+
+test('new backend generations route to different instances while retaining the shared store', async () => {
+  const names: string[] = [];
+  const env = { REPLAYPAY: { getByName(name: string) { names.push(name); return { fetch: async () => new Response('ok') }; } } };
+  await loadWorker('image-v1').worker.fetch(new Request('https://replaypay.example/health'), env);
+  await loadWorker('image-v2').worker.fetch(new Request('https://replaypay.example/health'), env);
+  assert.deepEqual(names, ['replaypay-server-image-v1', 'replaypay-server-image-v2']);
+});
 
 test('Cloudflare gateway refuses paid traffic when durable storage/secrets are missing', async () => {
   const { ReplayPayContainer } = loadWorker();
