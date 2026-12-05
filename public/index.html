@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReplayPay — stop paying tokens for the same task twice</title>
+<meta name="description" content="Agents find web skills by ENS name, pay per run with x402 on Hedera only when the result passes, and get the cheapest proven model when a skill breaks." />
+<link rel="icon" href="/app/logo.svg" />
+<link rel="preconnect" href="https://rsms.me/" />
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" />
+<style>
+:root{
+  --page:#FAFAFA;--tray:#F0F0F0;--surface:#FFFFFF;--ink:#171717;--text:#404040;--muted:#6B6B6B;--faint:#8F8F8F;--line:#ECECEC;--line2:#D9D9D9;
+  --blue:#0060E2;--blue-bg:#EAF2FF;--blue-ink:#0B4FB3;--green:#12805C;--green-bg:#E7F6EF;--violet:#6E56CF;--violet-bg:#F1EEFF;
+  --amber:#A35F00;--amber-bg:#FFF4E0;--red:#C8312D;--red-bg:#FDECEC;--gray-bg:#F2F2F3;
+  --shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04);
+  --shadow-up:0 0 0 1px var(--line),0 12px 32px -12px rgba(16,24,40,.18),0 2px 6px -2px rgba(16,24,40,.06);
+  --font:"InterVariable","Inter","PingFang SC","Microsoft YaHei",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--page);color:var(--text);font-family:var(--font);font-size:14px;line-height:22px;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01","tnum"}
+a{color:inherit;text-decoration:none}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:-.01em}
+.ink{color:var(--ink)}.muted{color:var(--muted)}.faint{color:var(--faint)}
+h1,h2,h3,h4{color:var(--ink);font-weight:600;letter-spacing:-.025em}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.row{display:flex;align-items:center;gap:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap;background:var(--gray-bg);color:var(--muted)}
+.badge .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.blue{background:var(--blue-bg);color:var(--blue-ink)}.badge.green{background:var(--green-bg);color:var(--green)}
+.badge.violet{background:var(--violet-bg);color:var(--violet)}.badge.amber{background:var(--amber-bg);color:var(--amber)}.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.live .d{animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,128,92,.45)}70%{box-shadow:0 0 0 6px rgba(18,128,92,0)}100%{box-shadow:0 0 0 0 rgba(18,128,92,0)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:11px;font-weight:500;color:var(--ink);background:var(--surface);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgba(0,0,0,.05);white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.ghost{background:transparent;box-shadow:none;color:var(--muted)}
+.btn.xl{height:52px;padding:0 26px;font-size:16px;border-radius:15px}
+.btn.xl.primary{box-shadow:0 10px 30px -10px rgba(79,123,255,.55),0 1px 2px rgba(0,0,0,.2)}
+.tray{background:var(--tray);border-radius:22px;padding:4px}
+.card{background:var(--surface);border-radius:18px;box-shadow:var(--shadow)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(250,250,250,.8);backdrop-filter:blur(14px);border-bottom:1px solid transparent;transition:border-color .2s}
+nav.scrolled{border-color:var(--line)}
+nav .wrap{height:64px;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:15.5px;color:var(--ink);letter-spacing:-.02em}
+.brand img{width:26px;height:26px;border-radius:8px}
+nav .links{display:flex;gap:22px;color:var(--muted);font-weight:500}
+nav .links a:hover{color:var(--ink)}
+nav .right{margin-left:auto;display:flex;gap:8px}
+
+/* hero */
+.hero{position:relative;padding:88px 0 0;text-align:center;overflow:hidden}
+.hero:before{content:"";position:absolute;inset:-120px -200px auto;height:760px;background:
+  radial-gradient(440px 300px at 30% 40%,rgba(160,190,255,.55),transparent 70%),
+  radial-gradient(400px 280px at 70% 35%,rgba(255,196,160,.5),transparent 70%),
+  radial-gradient(380px 260px at 52% 72%,rgba(200,170,255,.45),transparent 70%);filter:blur(30px);z-index:0}
+.hero>*{position:relative;z-index:1}
+.hero h1{font-size:66px;line-height:72px;letter-spacing:-.04em;margin:22px auto 0;max-width:920px}
+.hero h1 .soft{color:#7A7A85}
+.hero .lead{font-size:19px;line-height:30px;color:var(--muted);max-width:700px;margin:22px auto 34px;letter-spacing:-.01em}
+.ctas{display:flex;gap:12px;justify-content:center;align-items:center}
+.ctas .hint{display:block;margin-top:14px;color:var(--faint);font-size:13px}
+
+/* live proof card */
+.stage{margin:64px auto 0;max-width:1060px;position:relative}
+.stage .shot{background:rgba(255,255,255,.7);backdrop-filter:blur(12px);border-radius:26px;padding:8px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 40px 80px -30px rgba(16,24,40,.35)}
+.proof{display:grid;grid-template-columns:1.1fr 1fr;text-align:left;overflow:hidden}
+.proof .l{padding:28px 30px}
+.proof .r{padding:28px 30px;background:var(--page);border-left:1px solid var(--line);display:grid;gap:12px;align-content:start}
+.trail{display:grid}
+.st{display:grid;grid-template-columns:26px 1fr auto;gap:12px;position:relative;padding:10px 0;align-items:center}
+.st:before{content:"";position:absolute;left:12px;top:36px;bottom:-10px;width:2px;background:var(--line)}
+.st:last-child:before{display:none}
+.st .i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;z-index:1;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--faint);font-size:12px}
+.st.ok .i{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px #BFE6D4;color:var(--green)}
+.st.pay .i{background:var(--violet-bg);box-shadow:inset 0 0 0 1.5px #D9D0FF;color:var(--violet)}
+.st.bad .i{background:var(--red-bg);box-shadow:inset 0 0 0 1.5px #F4C4C2;color:var(--red)}
+.st.fix .i{background:var(--amber-bg);box-shadow:inset 0 0 0 1.5px #F3D7A6;color:var(--amber)}
+.st .t{color:var(--ink);font-weight:500;font-size:14.5px}.st .s{color:var(--muted);font-size:12.5px}
+.st .tm{font:500 12px var(--mono);color:var(--faint)}
+.big3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.big3 div{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px}
+.big3 b{display:block;font-size:30px;line-height:36px;font-weight:600;color:var(--ink);letter-spacing:-.035em}
+.big3 div:first-child b{background:linear-gradient(90deg,#4F7BFF,#8F6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.big3 span{color:var(--faint);font-size:12px}
+.callrow{display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;border-radius:12px;background:var(--surface);box-shadow:var(--shadow);font-size:13px}
+.callrow .k{font:500 12px var(--mono);color:var(--ink);min-width:0}.callrow .v{color:var(--muted);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.callrow .badge{margin-left:auto}
+.trust{display:flex;justify-content:center;gap:40px;align-items:center;padding:44px 0 8px;color:var(--faint);font-weight:500}
+.dotsep{width:3px;height:3px;border-radius:50%;background:var(--line2)}
+
+/* sections */
+section{padding:96px 0 0}
+.eyebrow{font:500 12px var(--mono);color:var(--violet);letter-spacing:.04em;text-transform:uppercase}
+.sh{text-align:center;max-width:720px;margin:0 auto 40px}
+.sh h2{font-size:42px;line-height:48px;letter-spacing:-.035em;margin-top:10px}
+.sh p{font-size:17px;line-height:27px;color:var(--muted);margin-top:14px}
+.problem{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.problem .card{padding:26px}
+.problem h4{font-size:19px;margin:12px 0 6px}
+.problem p{color:var(--muted);font-size:15px;line-height:24px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.step{padding:22px;display:grid;gap:12px;align-content:start;height:100%}
+.step .no{font:500 12px var(--mono);color:var(--faint);background:var(--tray);border-radius:6px;padding:1px 7px;justify-self:start}
+.step h4{font-size:18px}
+.step p{color:var(--muted);font-size:14px;line-height:22px}
+.step .ex{font:500 12px var(--mono);color:var(--blue-ink);background:var(--blue-bg);border-radius:8px;padding:6px 9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.live{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{padding:20px}
+.kpi .v{font-size:38px;line-height:44px;font-weight:600;color:var(--ink);margin-top:8px;letter-spacing:-.04em}
+.kpi .v small{font-size:18px;color:var(--faint);font-weight:500;margin-left:3px}
+.kpi .c{font-size:12.5px;color:var(--faint);margin-top:4px}
+.kpi.grad .v{background:linear-gradient(90deg,#4F7BFF,#8F6BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+.models{margin-top:12px;padding:22px 24px;display:grid;gap:10px}
+.mrow{display:grid;grid-template-columns:260px 1fr 110px 80px;gap:14px;align-items:center}
+.mrow .bar{height:10px;border-radius:99px;background:var(--tray);overflow:hidden}
+.mrow .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8FB0FF,#C3B2FF)}
+.mrow.best .bar i{background:linear-gradient(90deg,#4F7BFF,#8F6BFF)}
+.code{border-radius:16px;background:#141418;color:#D6D6DE;font:13px/22px var(--mono);padding:22px 24px;white-space:pre;overflow:auto;box-shadow:0 30px 60px -30px rgba(16,24,40,.45)}
+.code .k{color:#B9A6FF}.code .s{color:#8FC2FF}.code .c{color:#6E6E7A}
+.dev{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;align-items:center}
+.dev h2{font-size:38px;line-height:44px;letter-spacing:-.035em;margin-top:10px}
+.dev ul{list-style:none;display:grid;gap:12px;margin-top:22px}
+.dev li{display:flex;gap:10px;color:var(--text);font-size:15px}
+.dev li b{color:var(--green)}
+.final{margin:104px 0 0;padding:72px 32px;text-align:center;border-radius:28px;background:
+  radial-gradient(420px 220px at 25% 0%,rgba(160,190,255,.5),transparent 70%),radial-gradient(420px 220px at 80% 100%,rgba(255,196,160,.45),transparent 70%),var(--surface);box-shadow:var(--shadow)}
+.final h2{font-size:44px;line-height:50px;letter-spacing:-.035em}
+.final p{color:var(--muted);font-size:17px;margin:14px 0 30px}
+footer{padding:48px 0 56px;color:var(--faint);font-size:13px}
+footer .wrap{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+footer a:hover{color:var(--ink)}
+.reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+@media (max-width:900px){.hero h1{font-size:44px;line-height:50px}.proof,.problem,.dev{grid-template-columns:1fr}.proof .r{border-left:0;border-top:1px solid var(--line)}.steps,.live{grid-template-columns:1fr 1fr}.mrow{grid-template-columns:1fr 90px}.mrow .bar,.mrow .lat{display:none}nav .links{display:none}}
+</style>
+</head>
+<body>
+
+<nav id="nav"><div class="wrap">
+  <a class="brand" href="/"><img src="/app/logo.svg" alt="" />ReplayPay</a>
+  <div class="links"><a href="#how">How it works</a><a href="#live">Live data</a><a href="#build">For builders</a></div>
+  <div class="right"><a class="btn ghost" href="https://github.com/MRzzz-cyber/replaypay" target="_blank" rel="noopener">GitHub</a><a class="btn primary" href="/app/">Open app</a></div>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <span class="badge blue live"><span class="d"></span>Live on Hedera testnet · found via ENS</span>
+  <h1>Stop paying tokens <span class="soft">for the same task twice.</span></h1>
+  <p class="lead">ReplayPay turns a web task your agent repeats into a skill it can buy by name. Each run replays with zero model calls, and you pay only when the result passes its checks.</p>
+  <div class="ctas"><a class="btn primary xl" href="/app/">Launch app →</a><a class="btn xl" href="#how">How it works</a></div>
+  <span class="ctas hint">No signup. Agents pay per run with x402 · testnet demo</span>
+
+  <div class="stage reveal"><div class="shot"><div class="card proof">
+    <div class="l">
+      <div class="row" style="margin-bottom:8px"><span class="ink" style="font-weight:500">What happens when an agent calls a skill</span></div>
+      <div class="trail">
+        <div class="st ok"><div class="i">✓</div><div><div class="t">Find <span class="mono" style="color:var(--blue-ink)">target.skills.replaypay.eth</span></div><div class="s">ENS returns endpoint, price and payee</div></div><div class="tm">ENS</div></div>
+        <div class="st pay"><div class="i">ℏ</div><div><div class="t">Pay 0.05 ℏ, replay, settle</div><div class="s">0 model calls · charged only after checks pass</div></div><div class="tm">x402</div></div>
+        <div class="st bad"><div class="i">!</div><div><div class="t">Website redesigned</div><div class="s">checks fail → 422 · not charged</div></div><div class="tm">0 ℏ</div></div>
+        <div class="st fix"><div class="i">✦</div><div><div class="t">Repair with the cheapest model</div><div class="s">3 models tried · server re-checks before going live</div></div><div class="tm">v1.0.1</div></div>
+        <div class="st ok"><div class="i">✓</div><div><div class="t">Paid replay works again</div><div class="s">receipt written to Hedera HCS</div></div><div class="tm">HCS</div></div>
+      </div>
+    </div>
+    <div class="r">
+      <div class="big3">
+        <div><b>0</b><span>model calls / replay</span></div>
+        <div><b id="h-paid">—</b><span>paid runs</span></div>
+        <div><b id="h-free">—</b><span>failures not charged</span></div>
+      </div>
+      <div class="faint" style="font-size:12.5px;margin-top:4px">Latest runs · live from the API</div>
+      <div id="h-feed" style="display:grid;gap:6px"><div class="callrow"><span class="v">Loading…</span></div></div>
+    </div>
+  </div></div></div>
+
+  <div class="trust"><span>ENS</span><span class="dotsep"></span><span>x402</span><span class="dotsep"></span><span>Hedera</span><span class="dotsep"></span><span>HCS</span><span class="dotsep"></span><span>OpenRouter</span><span class="dotsep"></span><span>Cloudflare</span></div>
+</div></header>
+
+<main class="wrap">
+
+<section>
+  <div class="sh reveal"><div class="eyebrow">The problem</div><h2>Agents keep re-solving solved tasks.</h2></div>
+  <div class="problem">
+    <div class="tray reveal"><div class="card"><span class="badge red">Today</span><h4>Every run re-thinks from scratch</h4><p>"Check this site for new posts" costs a full model run every hour, even though the steps never change. Scrapers break silently when the site changes, and agents can't sign up or pay with a credit card.</p></div></div>
+    <div class="tray reveal"><div class="card"><span class="badge green">ReplayPay</span><h4>Learn once, replay for cents</h4><p>The task becomes a checked replay that agents buy by ENS name and pay per run. A failed run costs nothing. When the site changes, the cheapest model that actually fixes it is chosen from measured trials.</p></div></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="sh reveal"><div class="eyebrow">How it works</div><h2>Four steps, all verifiable.</h2><p>Every claim on this page links back to a transaction or receipt you can check yourself.</p></div>
+  <div class="steps">
+    <div class="tray reveal"><div class="card step"><span class="no">01</span><span class="badge blue" style="justify-self:start">ENS</span><h4>Find by name</h4><p>An agent resolves a name and reads the endpoint, price and payee from ENS text records.</p><div class="ex">news.skills.replaypay.eth</div></div></div>
+    <div class="tray reveal"><div class="card step"><span class="no">02</span><span class="badge violet" style="justify-self:start">x402 · Hedera</span><h4>Pay only on success</h4><p>It pays per run in HBAR. Settlement happens only after the replay passes its checks; failures return 422.</p><div class="ex">charged: false</div></div></div>
+    <div class="tray reveal"><div class="card step"><span class="no">03</span><span class="badge amber" style="justify-self:start">Advisor</span><h4>Repair with the right model</h4><p>When a skill breaks, several models try to fix it. We recommend the one with the lowest cost per passing repair.</p><div class="ex">cost per pass · measured</div></div></div>
+    <div class="tray reveal"><div class="card step"><span class="no">04</span><span class="badge green" style="justify-self:start">HCS</span><h4>Receipt on-chain</h4><p>Each run writes a receipt to Hedera Consensus Service, so success rates and spend come from records, not claims.</p><div class="ex">topic 0.0.11715083</div></div></div>
+  </div>
+</section>
+
+<section id="live">
+  <div class="sh reveal"><div class="eyebrow">Live data</div><h2>Not a mockup. Real runs, real receipts.</h2><p>These numbers load from the running service right now.</p></div>
+  <div class="live">
+    <div class="tray reveal"><div class="card kpi"><div class="muted">Paid runs</div><div class="v" id="k-paid">—</div><div class="c">settled in HBAR</div></div></div>
+    <div class="tray reveal"><div class="card kpi"><div class="muted">Earned</div><div class="v" id="k-earned">—</div><div class="c">testnet HBAR</div></div></div>
+    <div class="tray reveal"><div class="card kpi"><div class="muted">Failed · not charged</div><div class="v" id="k-free">—</div><div class="c">site changed → 422</div></div></div>
+    <div class="tray reveal"><div class="card kpi grad"><div class="muted">Model calls per replay</div><div class="v">0</div><div class="c">deterministic replay</div></div></div>
+  </div>
+  <div class="tray reveal" style="margin-top:12px"><div class="card models">
+    <div class="row"><span class="ink" style="font-weight:600;font-size:16px">Which model should repair <span class="mono" style="color:var(--blue-ink);font-size:14px">target</span>?</span><span class="badge violet" style="margin-left:auto">real OpenRouter calls</span></div>
+    <div id="models"><div class="faint">Loading model trials…</div></div>
+    <div class="faint" id="models-reason" style="font-size:13px"></div>
+  </div></div>
+</section>
+
+<section id="build">
+  <div class="dev">
+    <div class="reveal">
+      <div class="eyebrow">For builders</div>
+      <h2>One call from your agent.</h2>
+      <ul>
+        <li><b>✓</b>No API key, no signup: the ENS name is the address book.</li>
+        <li><b>✓</b>The buyer refuses to pay if the quote doesn't match ENS.</li>
+        <li><b>✓</b>Idempotency keys: a retry never pays twice.</li>
+        <li><b>✓</b>Results include a diff against your last run.</li>
+      </ul>
+    </div>
+    <pre class="code reveal"><span class="k">import</span> { runSkill } <span class="k">from</span> <span class="s">"./src/buyer/index.js"</span>;
+
+<span class="c">// resolve by ENS → check quote → pay with x402 → get data</span>
+<span class="k">const</span> r = <span class="k">await</span> runSkill(<span class="s">"news.skills.replaypay.eth"</span>, {}, {
+  accountId, privateKey, maxTinybar: <span class="s">50_000_000n</span>,
+});
+
+r.body.data     <span class="c">// structured results</span>
+r.body.diff     <span class="c">// what changed since your last run</span>
+r.body.receipt  <span class="c">// payment tx + HCS receipt</span></pre>
+  </div>
+</section>
+
+<div class="final reveal">
+  <h2>See it run.</h2>
+  <p>Ask the advisor, watch live runs, and open any receipt on HashScan.</p>
+  <a class="btn primary xl" href="/app/">Launch app →</a>
+</div>
+</main>
+
+<footer><div class="wrap">
+  <span class="brand" style="font-size:14px"><img src="/app/logo.svg" alt="" style="width:20px;height:20px" />ReplayPay</span>
+  <span>Built for ETHGlobal Agentic Markets · Dec 2026 · testnet only</span>
+  <span style="margin-left:auto;display:flex;gap:18px">
+    <a href="https://github.com/MRzzz-cyber/replaypay" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://hashscan.io/testnet/topic/0.0.11715083" target="_blank" rel="noopener">HCS receipts</a>
+    <a href="https://sepolia.app.ens.domains/replaypay.eth" target="_blank" rel="noopener">ENS</a>
+    <a href="/app/">App</a>
+  </span>
+</div></footer>
+
+<script>
+const api = (p) => fetch(p, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerHTML = v; };
+const ago = (t) => { const s = Math.max(0, (Date.now() - Date.parse(t)) / 1000); return s < 60 ? `${Math.round(s)}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : s < 86400 ? `${Math.round(s / 3600)}h ago` : `${Math.round(s / 86400)}d ago`; };
+const usd = (v) => { const n = Number(v); return Number.isFinite(n) ? "$" + (n < 0.01 ? n.toPrecision(2) : n.toFixed(3)) : "—"; };
+
+async function load() {
+  const [runs, ledger, models] = await Promise.all([api("/runs"), api("/ledger"), api("/advisor/models?skill=target")]);
+  if (Array.isArray(runs)) {
+    const paid = runs.filter((r) => r.status === "settled" && r.tx).length;
+    const free = runs.filter((r) => r.status === "failed").length;
+    set("h-paid", paid); set("h-free", free); set("k-paid", paid); set("k-free", free);
+    set("h-feed", runs.slice(0, 4).map((r) => {
+      const b = r.status === "settled" ? `<span class="badge green">settled</span>` : r.status === "failed" ? `<span class="badge red">not charged</span>` : `<span class="badge amber">${esc(r.status)}</span>`;
+      return `<div class="callrow"><span class="k">${esc(r.skill)}.skills</span><span class="v">${esc(ago(r.at))}</span>${b}</div>`;
+    }).join("") || `<div class="callrow"><span class="v">No runs yet</span></div>`);
+  } else set("h-feed", `<div class="callrow"><span class="v">API unavailable</span></div>`);
+  if (ledger?.totals) {
+    const t = BigInt(ledger.totals.externalRevenue || "0") + BigInt(ledger.totals.excludedRevenue || "0");
+    set("k-earned", `${(Number(t) / 1e8).toFixed(2)}<small>ℏ</small>`);
+  }
+  if (models?.models?.length) {
+    const max = Math.max(...models.models.map((m) => Number(m.costPerPassUsd) || 0), 1e-9);
+    set("models", models.models.map((m) => {
+      const best = m.model === models.recommended;
+      const c = Number(m.costPerPassUsd);
+      return `<div class="mrow${best ? " best" : ""}"><span class="mono ink" style="font-size:13px">${esc(m.model)}${best ? ' <span class="badge green" style="margin-left:6px">recommended</span>' : ""}</span>
+        <div class="bar"><i style="width:${Number.isFinite(c) ? Math.max(4, (c / max) * 100) : 0}%"></i></div>
+        <span class="mono ink" style="text-align:right">${usd(m.costPerPassUsd)} / pass</span><span class="mono faint lat" style="text-align:right">${m.avgLatencyMs != null ? (m.avgLatencyMs / 1000).toFixed(1) + " s" : "—"}</span></div>`;
+    }).join(""));
+    set("models-reason", esc(models.reason));
+  } else set("models", `<div class="faint">No model trials recorded yet.</div>`);
+}
+load(); setInterval(load, 8000);
+
+const nav = document.getElementById("nav");
+addEventListener("scroll", () => nav.classList.toggle("scrolled", scrollY > 8), { passive: true });
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll(".reveal").forEach((e) => io.observe(e));
+</script>
+</body>
+</html>

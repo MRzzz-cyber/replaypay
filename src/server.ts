@@ -86,7 +86,8 @@ export function createApp(deps: AppDeps) {
   });
 
   // ---- web app (static, no secrets) ----
-  app.get("/", (_req, res) => res.redirect(302, "/app/"));
+  // Landing page explains the product; its main button opens the live app.
+  app.get("/", (_req, res) => res.sendFile(fileURLToPath(new URL("../public/index.html", import.meta.url))));
   app.use("/app", express.static(fileURLToPath(new URL("../public/app/", import.meta.url)), { index: "index.html" }));
 
   app.get("/health", (_req, res) => {

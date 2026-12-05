@@ -217,7 +217,7 @@ test("advisor: cheapest cost per pass among models with ≥50% pass rate, ties b
   assert.equal(parseRepairRequest({ batchId: "b", trials: [{ ...trial("m/a", false, "0"), error: "x".repeat(900) }] }).trials[0].error?.length, 900);
 });
 
-test("HTTP: /advisor/models and /recommend expose recorded repair evidence; / redirects to the web app", async () => {
+test("HTTP: /advisor/models and /recommend expose recorded repair evidence; / serves the landing page", async () => {
   const s = await boot();
   try {
     assert.equal((await fetch(`${s.base}/advisor/models`)).status, 400);
@@ -237,7 +237,7 @@ test("HTTP: /advisor/models and /recommend expose recorded repair evidence; / re
     assert.match(rec.reason, /If it breaks, repair it with m\/a/);
 
     const root = await fetch(`${s.base}/`, { redirect: "manual" });
-    assert.equal(root.status, 302);
-    assert.equal(root.headers.get("location"), "/app/");
+    assert.equal(root.status, 200);
+    assert.match(await root.text(), /href="\/app\/"/, "landing links into the app");
   } finally { await s.close(); }
 });
