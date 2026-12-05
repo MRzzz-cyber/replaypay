@@ -25,7 +25,11 @@ export interface ReplayOption {
   chargedOnlyOnSuccess: true;
   evidence: SkillEvidence;
   matchScore: number;
+  /** If the site changes and the replay breaks: the model recorded trials show is cheapest per verified repair. */
+  repair: RepairHint | null;
 }
+
+export interface RepairHint { recommendedModel: string; costPerPassUsd: string | null }
 
 export interface Recommendation {
   task: string | null;
@@ -73,7 +77,7 @@ const hbar = (tinybar: bigint) => Number(tinybar) / 1e8;
 export interface RecommendInput { task?: string; skill?: string; runs?: number; baselineTokensPerRun?: number }
 
 /** Rank replay skills for a task using recorded receipts, so the buyer can see the cheapest proven option. */
-export function recommend(input: RecommendInput, skills: Iterable<SkillDef>, runs: RunRow[], publicUrl: string): Recommendation {
+export function recommend(input: RecommendInput, skills: Iterable<SkillDef>, runs: RunRow[], publicUrl: string, repairs: Map<string, RepairHint | null> = new Map()): Recommendation {
   const task = input.task?.trim() || null;
   const all = [...skills];
   const scored = all.map((def) => ({ def, score: input.skill ? (def.id === input.skill ? 100 : 0) : task ? matchScore(def, task) : 0 }));
@@ -91,6 +95,7 @@ export function recommend(input: RecommendInput, skills: Iterable<SkillDef>, run
       chargedOnlyOnSuccess: true,
       evidence: skillEvidence(def.id, runs),
       matchScore: score,
+      repair: repairs.get(def.id) ?? null,
     }))
     // Best match first, then proven reliability, then price.
     .sort((a, b) => b.matchScore - a.matchScore
@@ -111,6 +116,7 @@ export function recommend(input: RecommendInput, skills: Iterable<SkillDef>, run
   if (!best) reason = "No replay skill matches this task yet.";
   else if (best.evidence.successRate === null) reason = `${best.skill} matches, but has no recorded runs yet; it is only charged when its checks pass.`;
   else reason = `${best.skill} matches with ${Math.round(best.evidence.successRate * 100)}% success over ${best.evidence.succeeded + best.evidence.failedUncharged} recorded runs, uses no model tokens, and failed runs were never charged.`;
+  if (best?.repair) reason += ` If it breaks, repair it with ${best.repair.recommendedModel}${best.repair.costPerPassUsd ? ` ($${best.repair.costPerPassUsd} per verified repair in recorded trials)` : " (best pass rate in recorded trials; cost not reported)"}.`;
 
   return {
     task,

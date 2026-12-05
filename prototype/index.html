@@ -222,8 +222,8 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 <body>
 
 <div class="board-head">
-  <div><div class="faint" style="font-weight:500">ETHGlobal Agentic Markets · Prototype v0.3 · less text, core features first</div><h1>ReplayPay — UI 原型画板</h1></div>
-  <div class="row faint"><span class="badge">6 frames</span><span class="badge">1440 wide</span><span class="badge">Inter · JetBrains Mono</span></div>
+  <div><div class="faint" style="font-weight:500">ETHGlobal Agentic Markets · Prototype v0.4 · advisor layer: right option, right repair model, clear report</div><h1>ReplayPay — UI 原型画板</h1></div>
+  <div class="row faint"><span class="badge">8 frames</span><span class="badge">1440 wide</span><span class="badge">illustrative numbers</span></div>
 </div>
 
 <!-- =============== 01 LANDING =============== -->
@@ -231,14 +231,14 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 <div class="frame">
   <div class="l-nav">
     <div class="brand"><span class="pm" data-seed="replaypay" data-size="24"></span>ReplayPay</div>
-    <div class="links"><span>Skills</span><span>Treasury</span><span>Receipts</span><span>Docs</span></div>
+    <div class="links"><span>Advisor</span><span>Skills</span><span>Reports</span><span>Receipts</span></div>
     <div class="right"><span class="btn ghost">GitHub</span><span class="btn">Publish a skill</span><span class="btn primary">Open app</span></div>
   </div>
   <div class="hero">
     <span class="badge blue"><span class="d"></span>Live on Hedera · found via ENS</span>
-    <h2>Web skills agents can buy.</h2>
-    <div class="sub-hero">Learned once · replayed for cents · paid per run</div>
-    <div class="ctas"><span class="btn primary lg">Browse skills</span><span class="btn lg">Live treasury</span></div>
+    <h2>Stop paying tokens <span class="soft">for the same task twice.</span></h2>
+    <div class="sub-hero">Replay what's proven · repair with the best model · pay only on success</div>
+    <div class="ctas"><span class="btn primary lg">Ask the advisor</span><span class="btn lg">See a report</span></div>
 
     <div class="stage">
       <div class="pill-run"><span class="pm" data-seed="dex-bot" data-size="28"></span>
@@ -301,11 +301,75 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
           <div class="row"><span class="badge green">✓ 0.10 ℏ</span><span class="faint mono" style="margin-left:auto">#5521</span></div>
           <div style="margin:12px 0;border-top:1px dashed var(--line2)"></div>
           <div class="mono faint" style="line-height:20px">source  hedera.com/blog<br/>hash    9f2c…a71e<br/>tx      0.0.9185802@1764…</div></div></div></div></div>
+    <div class="tray"><div class="card tile">
+      <div class="tile-h"><span class="no">05</span><h4>Right model to repair</h4><span class="badge violet">measured</span></div>
+      <div class="illu big" style="display:grid;place-items:center">
+        <div style="display:grid;gap:8px;width:400px">
+          <div class="callrow lgrow"><span class="k" style="width:auto">deepseek</span><span class="v">3/3 pass · $0.0011</span><span class="badge green">recommended</span></div>
+          <div class="callrow lgrow"><span class="k" style="width:auto">gpt-mini</span><span class="v">2/3 pass · $0.0019</span><span class="badge">per pass</span></div>
+          <div class="callrow lgrow"><span class="k" style="width:auto">sonnet</span><span class="v">3/3 pass · $0.0240</span><span class="badge">per pass</span></div>
+          <div class="faint" style="font-size:12px;text-align:center">same broken page · server re-checks before going live</div>
+        </div></div></div></div>
+    <div class="tray"><div class="card tile">
+      <div class="tile-h"><span class="no">06</span><h4>Know your options</h4><span class="badge blue">report</span></div>
+      <div class="illu big" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:56px 32px;align-items:center">
+        <div class="card kpi"><div class="muted">Paid</div><div class="v num">3.0<small>ℏ</small></div><div class="chg muted">30 runs</div></div>
+        <div class="card kpi"><div class="muted">Not charged</div><div class="v num">2</div><div class="chg muted">site changed</div></div>
+        <div class="card kpi"><div class="muted">Tokens avoided</div><div class="v num" style="background:linear-gradient(90deg,#4F7BFF,#8F6BFF);-webkit-background-clip:text;background-clip:text;color:transparent">120k</div><div class="chg muted">vs. running a model</div></div>
+      </div></div></div>
+  </div>
+</div>
+
+<!-- =============== 02 ADVISOR (app) =============== -->
+<div class="label"><b>02</b>App · Advisor（为任务选方案 · 为技能选修复模型）</div>
+<div class="frame">
+  <div class="shell">
+    <aside class="side" id="side-advisor"></aside>
+    <div class="main">
+      <div class="topbar"><div class="crumb"><span>replaypay.eth</span><span>/</span><b>Advisor</b></div>
+        <div class="right"><span class="badge green live"><span class="d"></span>From on-chain receipts</span></div></div>
+      <div class="content" style="display:grid;grid-template-columns:1fr 520px;gap:24px">
+        <div>
+          <div class="ph" style="margin-bottom:16px"><div><h3>What's the cheapest way to do this?</h3><p>Options ranked by recorded runs, not claims</p></div></div>
+          <div class="tray"><div class="card" style="padding:6px 6px 6px 16px;display:flex;align-items:center;gap:10px">
+            <span class="ink" style="font-size:14px;flex:1">Track the latest Hedera blog posts every hour</span>
+            <span class="badge">30 runs / month</span><span class="btn primary">Ask</span></div></div>
+          <div style="display:grid;gap:10px;margin-top:16px">
+            <div class="tray" style="background:var(--tray2)"><div class="card sk">
+              <div class="hd"><span class="pm" data-seed="news" data-size="36"></span><div style="flex:1"><div class="t">Replay · Hedera ecosystem headlines</div><div class="ens">news.skills.replaypay.eth</div></div><span class="badge green">Recommended</span></div>
+              <div class="stats3"><div><b class="num">0.10 ℏ</b><span>per run</span></div><div><b class="num">0</b><span>model tokens</span></div><div><b class="num">100%</b><span>pass · 24 runs</span></div></div></div>
+              <div class="foot">If it breaks: repair with <span class="mono ink">deepseek</span> · not charged meanwhile</div></div>
+            <div class="tray"><div class="card sk">
+              <div class="hd"><span class="pm" data-seed="model-run" data-size="36"></span><div style="flex:1"><div class="t">Run a model every time</div><div class="faint">your current setup</div></div><span class="badge">Baseline</span></div>
+              <div class="stats3"><div><b class="num">—</b><span>per run</span></div><div><b class="num">4.0k</b><span>tokens / run</span></div><div><b class="num">—</b><span>no receipts</span></div></div></div>
+              <div class="foot">Over 30 runs: <span class="ink" style="font-weight:500">120k tokens avoided</span> · replay costs 3.0 ℏ</div></div>
+          </div>
+        </div>
+        <div style="display:grid;gap:12px;align-content:start">
+          <div class="tray"><div class="card" style="padding:18px">
+            <div class="row" style="margin-bottom:14px"><span class="ink" style="font-weight:500">Repair models · target</span><span class="badge violet" style="margin-left:auto">OpenRouter · real calls</span></div>
+            <div class="tok">
+              <div class="r"><span class="ink" style="font-weight:500">deepseek</span><div class="bar"><i style="width:5%;background:#6F96FF"></i></div><span class="mono" style="color:var(--blue-ink)">$0.0011</span></div>
+              <div class="r"><span class="muted">gpt-mini</span><div class="bar"><i style="width:8%;background:#C3B2FF"></i></div><span class="mono ink">$0.0019</span></div>
+              <div class="r"><span class="muted">sonnet</span><div class="bar"><i style="width:100%;background:#F2C4B8"></i></div><span class="mono ink">$0.0240</span></div>
+            </div>
+            <div class="faint" style="font-size:12px;margin-top:10px">cost per passing repair · same broken page · same checks</div></div>
+            <div class="foot">Recommended: <span class="ink" style="font-weight:500">deepseek</span> — 3/3 passed, cheapest per pass</div></div>
+          <div class="tray"><div class="card" style="padding:16px 18px 8px">
+            <div class="ink" style="font-weight:500;margin-bottom:6px">Versions</div>
+            <div class="trail">
+              <div class="st ok"><div class="i">✓</div><div><div class="t">v1.0.1 live</div><div class="s">repaired by deepseek · server re-checked 4 items</div></div><div class="tm">18:42</div></div>
+              <div class="st bad"><div class="i">!</div><div><div class="t">Site redesigned</div><div class="s">422 · buyers not charged</div></div><div class="tm">18:39</div></div>
+              <div class="st"><div class="i">·</div><div><div class="t">v1.0.0</div><div class="s">published · ENS target.skills.replaypay.eth</div></div><div class="tm">Dec 4</div></div>
+            </div></div></div>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
 <!-- =============== 02 SKILLS (app) =============== -->
-<div class="label"><b>02</b>App · Skills（技能目录 + 右侧详情）</div>
+<div class="label"><b>03</b>App · Skills（技能目录 + 右侧详情）</div>
 <div class="frame">
   <div class="shell">
     <aside class="side" id="side-skills"></aside>
@@ -368,7 +432,7 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 </div>
 
 <!-- =============== 03 RUN DETAIL =============== -->
-<div class="label"><b>03</b>App · Run detail（一次付费调用的全过程）</div>
+<div class="label"><b>04</b>App · Run detail（一次付费调用的全过程）</div>
 <div class="frame">
   <div class="shell">
     <aside class="side" id="side-runs"></aside>
@@ -414,7 +478,7 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 </div>
 
 <!-- =============== 04 TREASURY =============== -->
-<div class="label"><b>04</b>App · Treasury（自负盈亏 · 给评委核账）</div>
+<div class="label"><b>05</b>App · Treasury（自负盈亏 · 给评委核账）</div>
 <div class="frame">
   <div class="shell">
     <aside class="side" id="side-treasury"></aside>
@@ -471,7 +535,7 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 </div>
 
 <!-- =============== 05 RECEIPTS =============== -->
-<div class="label"><b>05</b>Receipts · 成功收据 / 失败不扣钱</div>
+<div class="label"><b>06</b>Receipts · 成功收据 / 失败不扣钱</div>
 <div class="frame">
   <div class="papers">
     <div style="position:relative">
@@ -504,7 +568,7 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
 </div>
 
 <!-- =============== 06 BUYER SPEND POLICY =============== -->
-<div class="label"><b>06</b>Buyer side · 买家 Agent 的付款授权（护栏）</div>
+<div class="label"><b>07</b>Buyer side · 买家 Agent 的付款授权（护栏）</div>
 <div class="frame">
   <div class="perm-wrap">
     <div class="tray"><div class="card perm">
@@ -526,6 +590,45 @@ h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
   </div>
 </div>
 
+<!-- =============== 08 REPORT (app) =============== -->
+<div class="label"><b>08</b>App · Report（买家看懂花了多少、省了多少）</div>
+<div class="frame">
+  <div class="shell">
+    <aside class="side" id="side-reports"></aside>
+    <div class="main">
+      <div class="topbar"><div class="crumb"><span>replaypay.eth</span><span>/</span><span>Reports</span><span>/</span><b>dex-bot</b></div>
+        <div class="right"><span class="btn">Baseline 4.0k tokens / run</span><span class="btn primary">Export</span></div></div>
+      <div class="content">
+        <div class="ph"><div><h3>dex-bot · this month</h3><p>Every number links to a receipt on HCS</p></div><div class="tabs"><span>7 d</span><span class="on">30 d</span></div></div>
+        <div class="kpis">
+          <div class="tray"><div class="card kpi"><div class="muted">Paid</div><div class="v num">3.0<small>ℏ</small></div><div class="chg muted">30 successful runs</div></div></div>
+          <div class="tray"><div class="card kpi"><div class="muted">Not charged</div><div class="v num">2</div><div class="chg muted">site changed · 422</div></div></div>
+          <div class="tray"><div class="card kpi"><div class="muted">Tokens avoided</div><div class="v num">120<small>k</small></div><div class="chg up">vs. your baseline</div></div></div>
+          <div class="tray"><div class="card kpi"><div class="muted">Repairs</div><div class="v num">1</div><div class="chg muted">$0.0011 · deepseek</div></div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:12px">
+          <div class="tray"><div class="card" style="padding:8px 16px">
+            <div class="row" style="padding:10px 4px 6px"><span class="ink" style="font-weight:500">By skill</span></div>
+            <div class="ledger">
+              <div class="li"><span class="pm" data-seed="news" data-size="28"></span><div><div class="who">news.skills.replaypay.eth</div><div class="what">24 runs · 0 failed</div></div><span class="badge green">keep</span><span class="mono ink">2.4 ℏ</span></div>
+              <div class="li"><span class="pm" data-seed="target" data-size="28"></span><div><div class="who">target.skills.replaypay.eth</div><div class="what">6 runs · 2 not charged · repaired v1.0.1</div></div><span class="badge green">keep</span><span class="mono ink">0.3 ℏ</span></div>
+              <div class="li"><span class="pm" data-seed="email" data-size="28"></span><div><div class="who">"summarise unread email"</div><div class="what">no matching skill · ran a model 4×</div></div><span class="badge amber">compile when it repeats</span><span class="mono faint">—</span></div>
+            </div></div></div>
+          <div class="tray"><div class="card" style="padding:18px">
+            <div class="ink" style="font-weight:500;margin-bottom:16px">Tokens per run</div>
+            <div class="tok">
+              <div class="r"><span class="muted">Your model run</span><div class="bar"><i style="width:100%;background:#F2C4B8"></i></div><span class="mono ink">4.0k</span></div>
+              <div class="r"><span class="ink" style="font-weight:500">Replay</span><div class="bar"><i style="width:1%;background:#6F96FF"></i></div><span class="mono" style="color:var(--blue-ink)">0</span></div>
+            </div>
+            <div class="sep" style="margin:18px 0"></div>
+            <div class="row"><span class="muted">Worth it after</span><span class="mono ink" style="margin-left:auto">1 run</span></div>
+            <div class="row" style="margin-top:8px"><span class="muted">Open-weight models</span><span class="badge" style="margin-left:auto">coming</span></div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
 /* Pixel marks: a deterministic 5x5 symmetric glyph on a soft tile, seeded by name */
 const PALETTES=[["#EAF2FF","#5B8DEF"],["#F1EEFF","#7B61FF"],["#E7F6EF","#1F9D6E"],["#FFF4E0","#D9822B"],["#FDECEC","#D9534F"],["#EEF7F9","#2C9AB7"],["#F6EEF9","#B04FC7"]];
@@ -541,12 +644,13 @@ const rv=[3,4,4,6,5,7,8,7,9,11,10,12,13,12,15,16,15,18,19,21],cs=[.6,.7,.5,.9,.6
 document.getElementById("meter").innerHTML=rv.map((v,i)=>`<div class="b${i===rv.length-1?" today":""}"><div class="rv" style="height:${v*8}px"></div><div class="cs" style="height:${cs[i]*8}px"></div></div>`).join("");
 /* sidebar */
 const ICON={home:'<path d="M3 10.5 10 4l7 6.5V17H3z"/>',skills:'<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',runs:'<path d="M4 5h12M4 10h12M4 15h7"/>',treasury:'<circle cx="10" cy="10" r="7"/><path d="M10 6v8M7.5 8.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/>',receipts:'<path d="M5 3h10v14l-2-1.5L11 17l-2-1.5L7 17l-2-1.5z"/><path d="M8 7h4M8 10h4"/>',buyers:'<circle cx="8" cy="8" r="3"/><path d="M3 16c.8-2.5 2.7-4 5-4s4.2 1.5 5 4"/><path d="M13 5.5a2.5 2.5 0 0 1 0 5M15 12c1.2.6 2 1.8 2.4 3.5"/>',settings:'<circle cx="10" cy="10" r="2.5"/><path d="M10 3v2M10 15v2M3 10h2M15 10h2M5 5l1.4 1.4M13.6 13.6 15 15M5 15l1.4-1.4M13.6 6.4 15 5"/>'};
-function side(active){const items=[["home","Overview"],["skills","Skills","4"],["runs","Runs","1.3k"],["treasury","Treasury"],["receipts","Receipts"],["buyers","Buyers","9"]];
+ICON.advisor='<path d="M10 3l1.8 4.2L16 9l-4.2 1.8L10 15l-1.8-4.2L4 9l4.2-1.8z"/>';ICON.reports='<path d="M4 16V9M8.5 16V5M13 16v-4M17 16H3"/>';
+function side(active){const items=[["home","Overview"],["advisor","Advisor"],["skills","Skills","4"],["runs","Runs","1.3k"],["reports","Reports"],["treasury","Treasury"],["receipts","Receipts"]];
   return `<div class="ws"><span class="pm" data-seed="replaypay" data-size="30"></span><div><div class="t">replaypay.eth</div><div class="faint" style="font-size:12px">hedera:testnet</div></div></div>`+
   items.map(([k,l,c])=>`<div class="nav-i${k===active?" on":""}"><svg viewBox="0 0 20 20">${ICON[k]}</svg>${l}${c?`<span class="c">${c}</span>`:""}</div>`).join("")+
   `<div class="grp">Skills</div>`+[["news","news"],["pools","pools"],["gov","gov"],["grants","grants"]].map(([s,l])=>`<div class="nav-i"><span class="pm" data-seed="${s}" data-size="18"></span>${l}.skills</div>`).join("")+
   `<div class="me"><span class="pm" data-seed="builder" data-size="28"></span><div><div class="ink" style="font-weight:500">Builder</div><div class="faint" style="font-size:12px">0.0.71xxxx</div></div><div class="nav-i" style="margin-left:auto;padding:0 6px"><svg viewBox="0 0 20 20">${ICON.settings}</svg></div></div>`}
-[["side-skills","skills"],["side-runs","runs"],["side-treasury","treasury"]].forEach(([id,a])=>{document.getElementById(id).innerHTML=side(a)});
+[["side-advisor","advisor"],["side-skills","skills"],["side-runs","runs"],["side-treasury","treasury"],["side-reports","reports"]].forEach(([id,a])=>{document.getElementById(id).innerHTML=side(a)});
 document.querySelectorAll(".side .pm").forEach(e=>{const s=+e.dataset.size||28;e.style.width=s+"px";e.style.height=s+"px";e.style.borderRadius=Math.round(s*.28)+"px";e.innerHTML=mark(e.dataset.seed,s)});
 /* #only-N: show a single frame (used to export submission screenshots) */
 const only=location.hash.match(/only-(\d)/);

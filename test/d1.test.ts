@@ -164,6 +164,41 @@ test("D1: HTTP and per-statement failures are rejected without exposing credenti
   }
 });
 
+test("D1: skill versions activate atomically (one active), reset, and model trials dedupe per batch", async () => {
+  const cloud = mockD1();
+  try {
+    const store = cloud.store();
+    await store.migrate();
+    const extract = { type: "json-list" as const, path: "data", fields: { id: "id" } };
+    assert.equal(await store.activeSkillVersion("news"), undefined);
+    const v1 = await store.activateSkillVersion({ skillId: "news", version: "1.0.1", extract, model: "m/a", items: 5 });
+    assert.deepEqual([v1.version, v1.active, v1.model, v1.items, JSON.parse(v1.extract_json)], ["1.0.1", 1, "m/a", 5, extract]);
+    await cloud.store().activateSkillVersion({ skillId: "news", version: "1.0.2", extract, model: "m/b", items: 6 });
+    assert.equal(cloud.batches.at(-1)!.length, 2, "deactivate + insert travel in one D1 transaction");
+    assert.equal((await store.activeSkillVersion("news"))?.version, "1.0.2");
+    assert.deepEqual((await store.listSkillVersions("news")).map((v) => [v.version, v.active]), [["1.0.2", 1], ["1.0.1", 0]]);
+    await assert.rejects(store.activateSkillVersion({ skillId: "news", version: "1.0.2", extract, model: "m/c", items: 1 }), /D1 query failed/);
+    assert.equal((await store.activeSkillVersion("news"))?.version, "1.0.2", "a rejected activation rolls back the deactivation too");
+    await store.deactivateSkillVersions("news");
+    assert.equal(await store.activeSkillVersion("news"), undefined);
+    assert.equal((await store.listSkillVersions("news")).length, 2, "history is kept");
+
+    const trials = [
+      { model: "m/a", passed: true, items: 5, promptTokens: 10, completionTokens: 5, costUsd: "0.0001", latencyMs: 900 },
+      { model: "m/b", passed: false, items: 0, promptTokens: null, completionTokens: null, costUsd: null, latencyMs: 50, error: "x".repeat(800) },
+    ];
+    assert.equal(await store.addModelTrials("batch-1", "news", trials), 2);
+    assert.equal(cloud.batches.at(-1)!.length, 2, "one bounded statement per trial, one atomic batch");
+    assert.equal(await cloud.store().addModelTrials("batch-1", "news", trials), 0, "a retried batch stores nothing twice");
+    assert.equal(await store.addModelTrials("batch-1", "target", trials.slice(0, 1)), 1);
+    assert.equal(await store.addModelTrials("batch-2", "news", []), 0);
+    const rows = await store.modelTrials("news");
+    assert.deepEqual(rows.map((r) => [r.model, r.passed, r.task, r.cost_usd, r.prompt_tokens, r.error?.length ?? 0]), [["m/b", 0, "repair", null, null, 500], ["m/a", 1, "repair", "0.0001", 10, 0]]);
+    assert.equal((await store.modelTrials()).length, 3);
+    assert.equal((await store.modelTrials(undefined, 1)).length, 1);
+  } finally { cloud.db.close(); }
+});
+
 test("server awaits D1 storage for run, replay, receipts, ledger and run list", async () => {
   const cloud = mockD1();
   const store = cloud.store();

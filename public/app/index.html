@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReplayPay</title>
+<link rel="icon" href="/app/logo.svg" type="image/svg+xml" />
+<link rel="preconnect" href="https://rsms.me/" />
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap" />
+<style>
+:root{
+  --board:#E9E9EC; --page:#FAFAFA; --tray:#F0F0F0; --tray2:#E8E8E8; --surface:#FFFFFF;
+  --ink:#171717; --text:#404040; --muted:#6B6B6B; --faint:#8F8F8F; --line:#ECECEC; --line2:#D9D9D9;
+  --blue:#0060E2; --blue-bg:#EAF2FF; --blue-ink:#0B4FB3;
+  --green:#12805C; --green-bg:#E7F6EF;
+  --violet:#6E56CF; --violet-bg:#F1EEFF;
+  --amber:#A35F00; --amber-bg:#FFF4E0;
+  --red:#C8312D; --red-bg:#FDECEC;
+  --gray-bg:#F2F2F3;
+  --shadow:0 0 0 1px var(--line),0 1px 2px rgba(0,0,0,.04);
+  --shadow-up:0 0 0 1px var(--line),0 12px 32px -12px rgba(16,24,40,.18),0 2px 6px -2px rgba(16,24,40,.06);
+  --grad:linear-gradient(90deg,#4F7BFF,#8F6BFF);
+  --r:16px; --font:"Inter","InterVariable",ui-sans-serif,system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@supports (font-variation-settings: normal){ :root{ --font:"InterVariable","Inter",system-ui,sans-serif } }
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--tray);color:var(--text);font-family:var(--font);font-size:13px;line-height:20px;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01","tnum";overflow:hidden}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+.mono{font-family:var(--mono);font-size:12px;letter-spacing:-.01em}
+.ink{color:var(--ink)} .muted{color:var(--muted)} .faint{color:var(--faint)}
+h1,h2,h3,h4{color:var(--ink);font-weight:500;letter-spacing:-.015em}
+.num{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+
+/* ---------- primitives ---------- */
+.tray{background:var(--tray);border-radius:20px;padding:4px}
+.card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow)}
+.tray>.card{border-radius:16px}
+.foot{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 4px 0 16px;font-size:12.5px;color:var(--faint)}
+.foot .btn,.foot .r{margin-left:auto}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;background:var(--gray-bg);color:var(--muted)}
+.badge .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.blue{background:var(--blue-bg);color:var(--blue-ink)} .badge.green{background:var(--green-bg);color:var(--green)}
+.badge.violet{background:var(--violet-bg);color:var(--violet)} .badge.amber{background:var(--amber-bg);color:var(--amber)}
+.badge.red{background:var(--red-bg);color:var(--red)}
+.badge.live .d{box-shadow:0 0 0 0 currentColor;animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,128,92,.45)}70%{box-shadow:0 0 0 6px rgba(18,128,92,0)}100%{box-shadow:0 0 0 0 rgba(18,128,92,0)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:10px;font-weight:500;font-size:13px;color:var(--ink);background:var(--surface);box-shadow:0 0 0 1px var(--line2),0 1px 2px rgba(0,0,0,.05);white-space:nowrap}
+.btn.primary{background:var(--ink);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn.ghost{background:transparent;box-shadow:none;color:var(--muted)}
+.btn.lg{height:40px;padding:0 16px;font-size:14px;border-radius:12px}
+.btn:disabled{opacity:.5;cursor:default}
+.pm{display:inline-block;border-radius:7px;flex:none;overflow:hidden}
+.pm svg,.pm img{display:block}
+.row{display:flex;align-items:center;gap:10px}
+.sep{height:1px;background:var(--line);margin:0}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font-size:12.5px;color:var(--ink);font-weight:500}
+.chip:hover{box-shadow:0 0 0 1px var(--line2)}
+.link{color:var(--blue-ink)} .link:hover{text-decoration:underline}
+.ens{font:500 12px var(--mono);color:var(--blue-ink)}
+
+/* ---------- app shell ---------- */
+.shell{display:grid;grid-template-columns:232px 1fr;height:100vh;background:var(--tray)}
+.side{padding:12px 10px;display:flex;flex-direction:column;gap:2px}
+.ws{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;margin-bottom:10px}
+.ws .t{font-weight:600;color:var(--ink);letter-spacing:-.02em;font-size:14px}
+.nav-i{display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:9px;color:var(--muted);font-weight:500;transition:background .15s,color .15s}
+.nav-i:hover{color:var(--ink)}
+.nav-i.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.nav-i svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.nav-i .c{margin-left:auto;font:500 11px var(--mono);color:var(--faint)}
+.nav-i .new{margin-left:auto;font:600 10px var(--font);color:var(--violet);background:var(--violet-bg);border-radius:6px;padding:0 6px;line-height:18px}
+.side .grp{font-size:11.5px;color:var(--faint);padding:16px 10px 6px;font-weight:500}
+.side .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px}
+.main{margin:8px 8px 8px 0;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative;min-height:0}
+.topbar{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid var(--line)}
+.crumb{display:flex;gap:8px;align-items:center;color:var(--muted)} .crumb b{color:var(--ink);font-weight:500}
+.topbar .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.content{padding:28px 32px 40px;flex:1;overflow:auto;min-height:0}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;gap:16px}
+.ph h3{font-size:24px;line-height:30px;font-weight:600;letter-spacing:-.025em}
+.ph p{color:var(--muted);margin-top:2px;font-size:14px}
+.tabs{display:inline-flex;gap:2px;padding:3px;background:var(--tray);border-radius:10px}
+.tabs button{height:28px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:8px;color:var(--muted);font-weight:500}
+.tabs .on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.page{animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- KPIs ---------- */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpis>.tray{display:flex}.kpis>.tray>.card{flex:1}
+.kpi{padding:18px 18px 16px}
+.kpi .l{color:var(--muted);font-weight:500;display:flex;align-items:center;gap:6px}
+.kpi .v{font-size:40px;line-height:46px;font-weight:600;color:var(--ink);margin-top:10px;letter-spacing:-.04em}
+.kpi .v small{font-size:18px;color:var(--faint);font-weight:500;margin-left:4px;letter-spacing:-.01em}
+.kpi .s{font-size:12px;margin-top:2px;color:var(--faint)}
+.kpi.g .v span.n{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kpi .l .dot{width:8px;height:8px;border-radius:3px}
+.hugenum{font-size:68px;line-height:72px;font-weight:600;letter-spacing:-.05em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- tables / feeds ---------- */
+.tbl{display:grid}
+.tbl .hd,.tbl .tr{display:grid;align-items:center;gap:14px;padding:0 16px}
+.tbl .hd{height:36px;color:var(--faint);font-size:12px;font-weight:500;border-bottom:1px solid var(--line)}
+.tbl .tr{min-height:52px;border-bottom:1px solid var(--line);transition:background .15s}
+.tbl .tr:last-child{border-bottom:0}
+.tbl .tr.click{cursor:pointer} .tbl .tr.click:hover{background:var(--page)}
+.tbl .tr.new{animation:rowin 1.6s ease}
+@keyframes rowin{0%{opacity:0;transform:translateY(-8px);background:var(--blue-bg)}15%{opacity:1;transform:none;background:var(--blue-bg)}100%{background:transparent}}
+.feed .hd,.feed .tr{grid-template-columns:180px 1.2fr 140px 130px 1.3fr 90px}
+.cell-sk{display:flex;align-items:center;gap:10px;min-width:0}
+.cell-sk .n{color:var(--ink);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.right-al{text-align:right}
+.empty{padding:40px 20px;text-align:center;color:var(--faint);display:grid;gap:6px;justify-items:center}
+.empty b{color:var(--ink);font-weight:500;font-size:14px}
+.empty code{font:500 12px var(--mono);color:var(--ink);background:var(--tray);border-radius:6px;padding:2px 8px}
+.err{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:12px;background:var(--red-bg);color:var(--red);font-weight:500;margin-bottom:12px}
+
+/* ---------- skills ---------- */
+.sk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sk{padding:18px;display:grid;gap:16px}
+.sk .hd{display:flex;gap:12px;align-items:flex-start}
+.sk .hd .t{font-size:16px;font-weight:600;color:var(--ink);letter-spacing:-.02em}
+.sk .price{margin-left:auto;text-align:right}
+.sk .price b{display:block;font-size:24px;line-height:28px;font-weight:600;color:var(--ink);letter-spacing:-.03em}
+.sk .price span{font-size:11.5px;color:var(--faint)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);border-radius:12px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line)}
+.stats3.s4{grid-template-columns:repeat(4,1fr)}
+.stats3>div{padding:10px 12px} .stats3>div+div{border-left:1px solid var(--line)}
+.stats3 b{display:block;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.02em} .stats3 span{font-size:11.5px;color:var(--faint)}
+.callrow{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 12px;border-radius:10px;background:var(--page);box-shadow:inset 0 0 0 1px var(--line);font-size:12.5px}
+.callrow .k{font:500 12px var(--mono);color:var(--ink)} .callrow .v{color:var(--muted);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.callrow .tm{margin-left:auto}
+.bar{height:8px;border-radius:99px;background:var(--tray);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8FB0FF,#B49BFF);transition:width .6s ease}
+
+/* ---------- trail ---------- */
+.trail{display:grid}
+.st{display:grid;grid-template-columns:24px 1fr auto;gap:12px;position:relative;padding:10px 0}
+.st:before{content:"";position:absolute;left:11px;top:34px;bottom:-10px;width:2px;background:var(--line)}
+.st:last-child:before{display:none}
+.st .i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;z-index:1;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--faint);font-size:11px;font-weight:600}
+.st.ok .i{background:var(--green-bg);box-shadow:inset 0 0 0 1.5px #BFE6D4;color:var(--green)}
+.st.pay .i{background:var(--violet-bg);box-shadow:inset 0 0 0 1.5px #D9D0FF;color:var(--violet)}
+.st.now .i{box-shadow:inset 0 0 0 1.5px var(--blue);color:var(--blue)}
+.st.bad .i{background:var(--red-bg);box-shadow:inset 0 0 0 1.5px #F4C4C2;color:var(--red)}
+.st .t{color:var(--ink);font-weight:500;font-size:14px} .st .s{color:var(--muted);font-size:12.5px;word-break:break-all}
+.st .tm{font:500 12px var(--mono);color:var(--faint);padding-top:2px}
+.trail .st{animation:fadein .3s ease both}
+
+/* ---------- drawer ---------- */
+.scrim{position:absolute;inset:0;background:rgba(23,23,23,.12);opacity:0;pointer-events:none;transition:opacity .2s;z-index:5}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:480px;background:var(--surface);border-left:1px solid var(--line);box-shadow:-24px 0 48px -24px rgba(16,24,40,.25);transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:6;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.drawer .dh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line)}
+.drawer .db{padding:20px 24px;overflow:auto;display:flex;flex-direction:column;gap:20px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px}
+.kv dt{color:var(--faint)} .kv dd{color:var(--ink);font-family:var(--mono);font-size:12px;word-break:break-all}
+.sect{font-size:12px;font-weight:500;color:var(--faint);text-transform:uppercase;letter-spacing:.04em}
+
+/* ---------- advisor ---------- */
+.ask{display:flex;gap:8px;align-items:center;padding:6px 6px 6px 16px}
+.ask input{flex:1;height:40px;font-size:16px;color:var(--ink);outline:none}
+.ask input::placeholder{color:var(--faint)}
+.ask .ic{width:18px;height:18px;stroke:var(--violet);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.adv{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;align-items:start}
+.opt{padding:18px;display:grid;gap:14px}
+.opt.best{box-shadow:0 0 0 1.5px #C9BBFF,0 12px 32px -16px rgba(110,86,207,.35)}
+.proj{padding:20px;display:grid;gap:14px;background:linear-gradient(180deg,#FBFAFF,#fff)}
+.proj .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.proj .pair div{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px}
+.proj .pair b{display:block;font-size:26px;line-height:32px;font-weight:600;color:var(--ink);letter-spacing:-.03em}
+.proj .pair span{color:var(--faint);font-size:12px}
+.models .hd,.models .tr{grid-template-columns:minmax(190px,2.2fr) 44px minmax(110px,1.3fr) 72px 72px 60px;gap:10px}
+.star{color:var(--violet);font-size:13px;flex:none}
+.models .tr.rec{background:linear-gradient(90deg,var(--violet-bg),#fff 70%)}
+.pr{display:grid;grid-template-columns:1fr 46px;gap:10px;align-items:center}
+.pr b{font-weight:600;color:var(--ink);text-align:right}
+.reason{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--violet-bg);color:var(--violet);font-weight:500;line-height:20px}
+.split2{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.panel-h{display:flex;align-items:center;gap:10px;padding:14px 16px}
+.panel-h h4{font-size:15px;font-weight:600;letter-spacing:-.02em}
+.panel-h .r{margin-left:auto}
+
+/* ---------- report / receipts ---------- */
+.inp{display:flex;gap:8px;align-items:center}
+.inp input{height:36px;padding:0 12px;border-radius:10px;background:var(--surface);box-shadow:0 0 0 1px var(--line2);font:500 13px var(--mono);color:var(--ink);width:220px;outline:none}
+.inp input:focus{box-shadow:0 0 0 2px var(--blue)}
+.rep .hd,.rep .tr{grid-template-columns:1.6fr 1fr 1fr 1.2fr 1fr}
+.led .hd,.led .tr{grid-template-columns:120px 170px 120px 1.4fr 1fr 120px 110px}
+.savings{padding:20px 22px;display:flex;align-items:center;gap:24px;background:linear-gradient(180deg,#FBFAFF,#fff)}
+.savings .lbl{color:var(--muted);font-weight:500}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--violet);animation:sp .8s linear infinite;display:inline-block}
+@keyframes sp{to{transform:rotate(360deg)}}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--tray),#f8f8f8,var(--tray));background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side"></aside>
+  <main class="main">
+    <div class="topbar">
+      <div class="crumb"><span>replaypay.eth</span><span class="faint">/</span><b id="crumb">Overview</b></div>
+      <div class="right">
+        <span class="mono faint" id="apihost"></span>
+        <span class="badge" id="health"><span class="d"></span>Connecting…</span>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="scrim" id="scrim"></div>
+    <aside class="drawer" id="drawer"></aside>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ================= config ================= */
+const API = (() => {
+  const q = new URLSearchParams(location.search).get("api");
+  if (q && /^https?:\/\/[^\s]+$/i.test(q)) return q.replace(/\/+$/, "");
+  return "";
+})();
+const POLL_MS = 4000;
+const DEFAULT_BUYER = "0.0.11715093";
+const BASELINE = 4000;
+const HASHSCAN = "https://hashscan.io/testnet";
+const txUrl = (id) => `${HASHSCAN}/transaction/${encodeURIComponent(id)}`;
+const topicUrl = (id) => `${HASHSCAN}/topic/${encodeURIComponent(id)}`;
+const accountUrl = (id) => `${HASHSCAN}/account/${encodeURIComponent(id)}`;
+
+/* ================= helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const DASH = "—";
+const isNum = (n) => typeof n === "number" && Number.isFinite(n);
+function tinyToHbar(t) { try { if (t === null || t === undefined || t === "") return null; return Number(BigInt(String(t))) / 1e8; } catch { return null; } }
+function fmtH(h, min = 2) { return isNum(h) ? h.toLocaleString("en-US", { minimumFractionDigits: min, maximumFractionDigits: 4 }) : DASH; }
+function fmtInt(n) { return isNum(n) ? Math.round(n).toLocaleString("en-US") : DASH; }
+function fmtPct(r) { if (!isNum(r)) return DASH; const p = r <= 1 ? r * 100 : r; return `${Math.round(p)}%`; }
+function pctNum(r) { return !isNum(r) ? 0 : Math.max(0, Math.min(100, r <= 1 ? r * 100 : r)); }
+function fmtUsd(n) { if (!isNum(n)) return DASH; if (n === 0) return "$0"; return n < 0.01 ? "$" + n.toPrecision(2) : "$" + n.toFixed(n < 1 ? 3 : 2); }
+function fmtMs(ms) { if (!isNum(ms)) return DASH; return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`; }
+function ago(iso) {
+  const t = Date.parse(iso); if (!Number.isFinite(t)) return DASH;
+  const s = Math.max(0, (Date.now() - t) / 1000);
+  if (s < 60) return `${Math.floor(s)}s ago`; if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`; return `${Math.floor(s / 86400)}d ago`;
+}
+function when(iso) { const t = Date.parse(iso); if (!Number.isFinite(t)) return DASH; return new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }); }
+function short(s, a = 6, b = 4) { s = String(s ?? ""); return s.length > a + b + 1 ? `${s.slice(0, a)}…${s.slice(-b)}` : s; }
+const ext = (href, label, cls = "link mono") => href ? `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}</a>` : DASH;
+
+async function api(path) {
+  try {
+    const res = await fetch(API + path, { headers: { accept: "application/json" }, cache: "no-store" });
+    let data = null; try { data = await res.json(); } catch { /* non-json */ }
+    return res.ok ? { ok: true, status: res.status, data } : { ok: false, status: res.status, data, error: (data && data.error && (data.error.message || data.error.code)) || `HTTP ${res.status}` };
+  } catch (e) { return { ok: false, status: 0, data: null, error: "API unreachable" }; }
+}
+
+/* pixel marks (from prototype) */
+const PALETTES = [["#EAF2FF","#5B8DEF"],["#F1EEFF","#7B61FF"],["#E7F6EF","#1F9D6E"],["#FFF4E0","#D9822B"],["#FDECEC","#D9534F"],["#EEF7F9","#2C9AB7"],["#F6EEF9","#B04FC7"]];
+function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function pm(seed, size = 28) {
+  const rad = Math.round(size * .28), st = `style="width:${size}px;height:${size}px;border-radius:${rad}px"`;
+  if (seed === "replaypay") return `<span class="pm" ${st}><img src="/app/logo.svg" width="${size}" height="${size}" alt="ReplayPay"/></span>`;
+  const h = hash(String(seed)); const [bg, fg] = PALETTES[h % PALETTES.length]; const n = 5, c = size / 7; let r = ""; let bits = h;
+  for (let y = 0; y < n; y++) for (let x = 0; x < 3; x++) { bits = Math.imul(bits ^ (bits >>> 13), 2654435761) >>> 0; if (bits % 100 < 52) { for (const xx of new Set([x, n - 1 - x])) r += `<rect x="${(xx + 1) * c}" y="${(y + 1) * c}" width="${c}" height="${c}" rx="${c * .18}" fill="${fg}"/>`; } }
+  return `<span class="pm" ${st}><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><rect width="${size}" height="${size}" fill="${bg}"/>${r}</svg></span>`;
+}
+
+const ICON = {
+  overview: '<path d="M3 10.5 10 4l7 6.5V17H3z"/>',
+  skills: '<rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/>',
+  advisor: '<path d="M10 2.5l1.8 4.2 4.2 1.8-4.2 1.8L10 14.5l-1.8-4.2L4 8.5l4.2-1.8z"/><path d="M15.5 13.5l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>',
+  report: '<path d="M4 16V9M8.5 16V5M13 16v-5M17 16H3"/>',
+  receipts: '<path d="M5 3h10v14l-2-1.5L11 17l-2-1.5L7 17l-2-1.5z"/><path d="M8 7h4M8 10h4"/>',
+  close: '<path d="M5 5l10 10M15 5 5 15"/>',
+  ext: '<path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8"/>',
+};
+const svg = (k, cls = "") => `<svg class="${cls}" viewBox="0 0 20 20" width="16" height="16" style="stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round">${ICON[k]}</svg>`;
+
+function statusBadge(s) {
+  if (s === "settled") return `<span class="badge green"><span class="d"></span>Settled</span>`;
+  if (s === "failed") return `<span class="badge red"><span class="d"></span>Not charged</span>`;
+  if (s === "settle_failed") return `<span class="badge red"><span class="d"></span>Settle failed</span>`;
+  if (s === "awaiting_settlement" || s === "running" || s === "pending") return `<span class="badge amber live"><span class="d"></span>${s === "running" ? "Running" : "Awaiting"}</span>`;
+  return `<span class="badge"><span class="d"></span>${esc(s || "unknown")}</span>`;
+}
+
+/* animated counters */
+function setNum(el, value, fmt) {
+  if (!el) return;
+  if (!isNum(value)) { el.textContent = DASH; el.dataset.v = ""; return; }
+  const from = el.dataset.v === "" || el.dataset.v === undefined ? value : Number(el.dataset.v);
+  el.dataset.v = String(value);
+  if (from === value) { el.textContent = fmt(value); return; }
+  const t0 = performance.now(), dur = 700;
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (value - from) * e); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ================= state ================= */
+const S = {
+  health: null, healthErr: null,
+  skills: null, skillsErr: null,
+  runs: null, runsErr: null,
+  ledger: null, ledgerErr: null,
+  evidence: {},          // skill id -> recommend option
+  models: {},            // skill id -> {ok,data,status}
+  advisorSkill: null,
+  ask: null,             // {task, res}
+  report: null,          // {buyer, res}
+  seenRuns: null, seenLedger: null,
+  drawerRun: null,
+};
+
+/* ================= shell ================= */
+const PAGES = [
+  ["overview", "Overview"], ["skills", "Skills"], ["advisor", "Advisor"], ["report", "Report"], ["receipts", "Receipts"],
+];
+function route() { const m = location.hash.match(/^#\/?([a-z]+)/); const p = m && PAGES.some(([k]) => k === m[1]) ? m[1] : "overview"; return p; }
+
+function renderSide() {
+  const r = route();
+  const count = { skills: S.skills?.length, overview: S.runs?.length, receipts: S.ledger?.rows?.length };
+  $("#side").innerHTML =
+    `<div class="ws">${pm("replaypay", 32)}<div><div class="t">ReplayPay</div><div class="faint" style="font-size:12px">${esc(S.health?.network || "hedera:testnet")}</div></div></div>` +
+    PAGES.map(([k, l]) => `<a href="#/${k}" class="nav-i${k === r ? " on" : ""}">${svg(k)}${l}${k === "advisor" ? `<span class="new">AI</span>` : isNum(count[k]) ? `<span class="c">${count[k]}</span>` : ""}</a>`).join("") +
+    (S.skills?.length ? `<div class="grp">Skills</div>` + S.skills.map((s) => `<a href="#/advisor" data-skill="${esc(s.id)}" class="nav-i side-skill">${pm(s.id, 18)}<span class="trunc">${esc(s.ens || s.id)}</span></a>`).join("") : "") +
+    `<div class="me">${pm("agent", 28)}<div style="min-width:0"><div class="ink" style="font-weight:500">Seller agent</div><div class="faint mono trunc" style="font-size:11.5px">${S.health?.payTo ? ext(accountUrl(S.health.payTo), esc(S.health.payTo), "mono") : DASH}</div></div></div>`;
+  $("#crumb").textContent = PAGES.find(([k]) => k === r)[1];
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-skill]"); if (a) { S.advisorSkill = a.dataset.skill; if (route() === "advisor") { renderModelTabs(); renderModels(); loadModels(); } }
+});
+
+function renderHealth() {
+  const el = $("#health");
+  if (S.health?.ok) { el.className = "badge green live"; el.innerHTML = `<span class="d"></span>Live · ${esc(S.health.network || "")}${S.health.payments === "on" ? " · x402 on" : ""}`; }
+  else if (S.healthErr) { el.className = "badge red"; el.innerHTML = `<span class="d"></span>API offline`; }
+  $("#apihost").textContent = API ? new URL(API).host : "";
+}
+
+/* ================= pages ================= */
+const content = () => $("#content");
+
+/* ---------- Overview ---------- */
+function mountOverview() {
+  content().innerHTML = `<div class="page">
+    <div class="ph"><div><h3>Overview</h3><p>Paid skill replays on Hedera — charged only when checks pass.</p></div><span class="badge green live"><span class="d"></span>Polling every 4s</span></div>
+    <div id="ov-err"></div>
+    <div class="kpis">
+      <div class="tray"><div class="card kpi g"><div class="l"><span class="dot" style="background:#7DA7FF"></span>Paid runs</div><div class="v"><span class="n" id="k-paid">${DASH}</span></div><div class="s">settled with HBAR tx</div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l"><span class="dot" style="background:#B49BFF"></span>HBAR earned</div><div class="v"><span id="k-hbar">${DASH}</span><small>ℏ</small></div><div class="s" id="k-hbar-s">from ledger</div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l"><span class="dot" style="background:var(--red)"></span>Failed · not charged</div><div class="v"><span id="k-fail">${DASH}</span></div><div class="s">checks failed → HTTP 422</div></div></div>
+      <div class="tray"><div class="card kpi g"><div class="l"><span class="dot" style="background:var(--green)"></span>Model tokens / replay</div><div class="v"><span class="n">0</span></div><div class="s">deterministic replay, no LLM</div></div></div>
+    </div>
+    <div class="tray" style="margin-top:16px"><div class="card">
+      <div class="panel-h"><h4>Live runs</h4><span class="badge" id="ov-count">${DASH}</span><span class="r faint">Click a run for its trail</span></div>
+      <div class="tbl feed" id="feed"><div class="hd"><span>Run</span><span>Skill</span><span>Status</span><span>Buyer</span><span>Payment tx</span><span class="right-al">Time</span></div><div class="empty"><span class="spin"></span></div></div>
+    </div></div>
+  </div>`;
+  renderOverview();
+}
+function renderOverview() {
+  if (route() !== "overview" || !$("#feed")) return;
+  const errs = [S.runsErr && "runs", S.ledgerErr && "ledger"].filter(Boolean);
+  $("#ov-err").innerHTML = errs.length ? `<div class="err">Could not load ${errs.join(" & ")} — ${esc(S.runsErr || S.ledgerErr)}</div>` : "";
+  const rows = S.ledger?.rows;
+  setNum($("#k-paid"), rows ? rows.filter((r) => r.kind === "revenue").length : null, fmtInt);
+  const t = S.ledger?.totals;
+  const earned = t ? (tinyToHbar(t.externalRevenue) ?? 0) + (tinyToHbar(t.excludedRevenue) ?? 0) : null;
+  setNum($("#k-hbar"), earned, (v) => fmtH(v));
+  if (t) $("#k-hbar-s").textContent = `external ${fmtH(tinyToHbar(t.externalRevenue))} · self-test ${fmtH(tinyToHbar(t.excludedRevenue))}`;
+  setNum($("#k-fail"), S.runs ? S.runs.filter((r) => r.status === "failed").length : null, fmtInt);
+  $("#ov-count").textContent = S.runs ? `${S.runs.length} recent` : DASH;
+
+  const feed = $("#feed");
+  const head = feed.firstElementChild.outerHTML;
+  if (!S.runs) { if (S.runsErr) feed.innerHTML = head + `<div class="empty"><b>${DASH}</b>Runs unavailable</div>`; return; }
+  if (!S.runs.length) { feed.innerHTML = head + `<div class="empty"><b>No runs yet</b>Paid runs appear here live.</div>`; return; }
+  const seen = S.seenRuns; const next = new Set();
+  feed.innerHTML = head + S.runs.map((r) => {
+    next.add(r.runId + ":" + r.status);
+    const fresh = seen && !seen.has(r.runId + ":" + r.status);
+    return `<div class="tr click${fresh ? " new" : ""}" data-run="${esc(r.runId)}">
+      <span class="mono ink trunc">${esc(r.runId)}</span>
+      <span class="cell-sk">${pm(r.skill, 24)}<span class="n">${esc(skillLabel(r.skill))}</span></span>
+      <span>${statusBadge(r.status)}</span>
+      <span class="mono trunc">${esc(r.buyer || DASH)}</span>
+      <span class="trunc">${r.tx ? ext(txUrl(r.tx), esc(short(r.tx, 14, 6))) : `<span class="faint">${r.status === "failed" ? "no charge" : DASH}</span>`}</span>
+      <span class="mono faint right-al">${ago(r.at)}</span></div>`;
+  }).join("");
+  S.seenRuns = next;
+}
+function skillLabel(id) { const s = S.skills?.find((x) => x.id === id); return s ? (s.ens || s.name) : id; }
+document.addEventListener("click", (e) => { const tr = e.target.closest("[data-run]"); if (tr && !e.target.closest("a")) openDrawer(tr.dataset.run); });
+
+/* ---------- Run drawer ---------- */
+async function openDrawer(id) {
+  S.drawerRun = id; S.drawerStatus = null;
+  $("#scrim").classList.add("on"); $("#drawer").classList.add("on");
+  $("#drawer").innerHTML = drawerHead(id, "") + `<div class="db"><div class="skel" style="width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div></div>`;
+  await loadDrawer();
+}
+function closeDrawer() { S.drawerRun = null; $("#scrim").classList.remove("on"); $("#drawer").classList.remove("on"); }
+$("#scrim").addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+document.addEventListener("click", (e) => { if (e.target.closest("#dclose")) closeDrawer(); });
+function drawerHead(id, badge) { return `<div class="dh">${pm(id, 28)}<div style="min-width:0"><div class="ink" style="font-weight:600;font-size:15px">Run</div><div class="mono faint trunc">${esc(id)}</div></div><span style="margin-left:auto">${badge}</span><button class="btn ghost" id="dclose" aria-label="Close">${svg("close")}</button></div>`; }
+async function loadDrawer() {
+  const id = S.drawerRun; if (!id) return;
+  const res = await api(`/runs/${encodeURIComponent(id)}`);
+  if (S.drawerRun !== id) return;
+  const d = res.data;
+  S.drawerStatus = res.ok && d ? d.status + (d.hcs?.every?.((h) => h.seq) ? "" : "-hcs") : null;
+  if (!res.ok || !d) { $("#drawer").innerHTML = drawerHead(id, "") + `<div class="db"><div class="err">${esc(res.error || "Run not found")}</div></div>`; return; }
+  const sk = S.skills?.find((s) => s.id === d.skill);
+  const priceH = tinyToHbar(d.price?.amount);
+  const failed = d.status === "failed";
+  const settled = d.status === "settled";
+  const hcs = Array.isArray(d.hcs) ? d.hcs : [];
+  const topic = hcs.find((h) => h.topic)?.topic || S.ledger?.topic || null;
+  const hcsOk = hcs.length && hcs.every((h) => h.seq);
+  const steps = [
+    { c: "ok", i: "1", t: "Resolve ENS", s: sk?.ens ? `<span class="ens">${esc(sk.ens)}</span> → payTo <span class="mono">${esc(sk.x402?.payTo || DASH)}</span>` : esc(d.skill) },
+    { c: "ok", i: "2", t: "402 quote", s: `${fmtH(priceH)} ℏ · exact · ${esc(sk?.x402?.network || "hedera:testnet")}` },
+    failed ? { c: "bad", i: "✕", t: "Pay x402 — not charged", s: "Checks failed, payment was never settled" }
+      : settled && d.tx ? { c: "pay", i: "ℏ", t: "Pay x402", s: ext(d.tx.link || txUrl(d.tx.id), esc(d.tx.id)) }
+      : d.status === "settle_failed" ? { c: "bad", i: "✕", t: "Pay x402 — settle failed", s: "Not charged" }
+      : { c: "now", i: "…", t: "Pay x402", s: settled ? "Settled (dev, no tx)" : "Settling…" },
+    failed ? { c: "bad", i: "✕", t: "Replay · 0 LLM calls", s: esc(d.error?.message || d.error?.code || "Checks failed") + (d.error?.code ? ` <span class="badge red" style="margin-left:4px">${esc(d.error.code)}</span>` : "") }
+      : { c: "ok", i: "✓", t: "Replay · 0 LLM calls", s: d.resultHash ? `<span class="mono">${esc(short(d.resultHash, 20, 6))}</span>` : DASH },
+    { c: hcsOk ? "ok" : hcs.length ? "now" : "", i: "#", t: "Receipt on HCS", s: hcs.length ? hcs.map((h) => `${esc(h.kind)} ${h.seq ? `<a class="link mono" target="_blank" rel="noopener noreferrer" href="${esc(topicUrl(h.topic || topic))}">seq ${esc(h.seq)}</a>` : `<span class="faint">${esc(h.status)}</span>`}`).join(" · ") : DASH },
+  ];
+  $("#drawer").innerHTML = drawerHead(id, statusBadge(d.status)) + `<div class="db">
+    <div class="stats3">
+      <div><b>${fmtH(priceH)} ℏ</b><span>${d.charged ? "Charged" : "Price · not charged"}</span></div>
+      <div><b>0</b><span>LLM calls</span></div>
+      <div><b>${isNum(Date.parse(d.settledAt)) ? fmtMs(Date.parse(d.settledAt) - Date.parse(d.createdAt)) : DASH}</b><span>Time to settle</span></div>
+    </div>
+    <div><div class="sect" style="margin-bottom:6px">Trail</div><div class="trail">${steps.map((s, k) => `<div class="st ${s.c}" style="animation-delay:${k * 60}ms"><div class="i">${s.i}</div><div style="min-width:0"><div class="t">${s.t}</div><div class="s">${s.s}</div></div><div class="tm"></div></div>`).join("")}</div></div>
+    <div><div class="sect" style="margin-bottom:10px">Details</div><dl class="kv">
+      <dt>Skill</dt><dd>${esc(d.skill)} v${esc(d.version)}</dd>
+      <dt>Payer</dt><dd>${d.payer ? ext(accountUrl(d.payer), esc(d.payer)) : DASH}</dd>
+      <dt>Source</dt><dd>${d.sourceUrl ? ext(d.sourceUrl, esc(d.sourceUrl)) : DASH}</dd>
+      <dt>HCS topic</dt><dd>${topic ? ext(topicUrl(topic), esc(topic)) : DASH}</dd>
+      <dt>Created</dt><dd>${when(d.createdAt)}</dd>
+      <dt>Settled</dt><dd>${d.settledAt ? when(d.settledAt) : DASH}</dd>
+    </dl></div>
+  </div>`;
+}
+
+/* ---------- Skills ---------- */
+function mountSkills() {
+  content().innerHTML = `<div class="page">
+    <div class="ph"><div><h3>Skills</h3><p>Compiled replays, named on ENS, paid per run in HBAR.</p></div></div>
+    <div id="sk-err"></div><div class="sk-grid" id="skgrid"></div></div>`;
+  renderSkills(); loadEvidence();
+}
+async function loadEvidence() {
+  if (!S.skills) return;
+  await Promise.all(S.skills.map(async (s) => {
+    const r = await api(`/recommend?skill=${encodeURIComponent(s.id)}`);
+    if (r.ok && r.data?.options?.[0]) S.evidence[s.id] = r.data.options[0];
+  }));
+  renderSkills();
+}
+function renderSkills() {
+  const g = $("#skgrid"); if (route() !== "skills" || !g) return;
+  $("#sk-err").innerHTML = S.skillsErr ? `<div class="err">Could not load skills — ${esc(S.skillsErr)}</div>` : "";
+  if (!S.skills) { g.innerHTML = `<div class="tray"><div class="card sk"><div class="skel"></div><div class="skel" style="width:60%"></div></div></div>`; return; }
+  if (!S.skills.length) { g.innerHTML = `<div class="empty"><b>No skills published</b></div>`; return; }
+  g.innerHTML = S.skills.map((s) => {
+    const o = S.evidence[s.id], ev = o?.evidence, rp = o?.repair;
+    return `<div class="tray"><div class="card sk">
+      <div class="hd">${pm(s.id, 40)}<div style="min-width:0"><div class="t">${esc(s.name)}</div><div class="ens">${esc(s.ens || s.id)}</div><div class="row" style="margin-top:6px;gap:6px"><span class="badge">v${esc(s.version)}</span><span class="badge green">0 tokens</span><span class="badge violet">Paid only on success</span></div></div>
+        <div class="price"><b>${fmtH(s.price?.hbar ?? tinyToHbar(s.price?.amount))} ℏ</b><span>per run</span></div></div>
+      <div class="stats3 s4">
+        <div><b>${ev ? fmtPct(ev.successRate) : DASH}</b><span>Success</span></div>
+        <div><b>${ev ? fmtInt(ev.runs) : DASH}</b><span>Runs</span></div>
+        <div><b>${ev ? fmtInt(ev.paidRuns) : DASH}</b><span>Paid</span></div>
+        <div><b>${ev ? fmtInt(ev.failedUncharged) : DASH}</b><span>Not charged</span></div>
+      </div>
+      <div class="callrow"><span class="k">Repair model</span><span class="v">${rp?.recommendedModel ? `<span class="ink" style="font-weight:500">${esc(rp.recommendedModel)}</span> · ${fmtUsd(rp.costPerPassUsd)} / pass` : `<span class="faint">${DASH}</span>`}</span><a class="btn ghost" style="height:26px" href="#/advisor" data-skill="${esc(s.id)}">Advisor →</a></div>
+    </div></div>`;
+  }).join("");
+}
+
+/* ---------- Advisor ---------- */
+const SAMPLE_TASKS = ["Latest Hedera blog headlines", "Check the demo target board", "Summarize my unread email"];
+function mountAdvisor() {
+  if (!S.advisorSkill && S.skills?.length) S.advisorSkill = S.skills[0].id;
+  content().innerHTML = `<div class="page">
+    <div class="ph"><div><h3>Advisor</h3><p>Which option is proven, cheapest — and which model repairs it.</p></div></div>
+    <div class="tray"><form class="card ask" id="askf">
+      <svg class="ic" viewBox="0 0 20 20">${ICON.advisor}</svg>
+      <input id="askin" placeholder="Describe a task your agent repeats…" autocomplete="off" maxlength="500" value="${esc(S.ask?.task || "")}" />
+      <span class="faint mono" style="font-size:11.5px">30 runs · ${BASELINE.toLocaleString("en-US")} tok/run</span>
+      <button class="btn primary lg" type="submit">Recommend</button>
+    </form></div>
+    <div class="chips">${SAMPLE_TASKS.map((t) => `<button class="chip" data-task="${esc(t)}">${esc(t)}</button>`).join("")}</div>
+    <div id="askout"></div>
+    <div class="tray" style="margin-top:24px"><div class="card">
+      <div class="panel-h"><h4>Repair models</h4><span class="faint">trial results when a skill breaks</span><div class="r tabs" id="sktabs"></div></div>
+      <div id="models"></div>
+    </div></div>
+  </div>`;
+  $("#askf").addEventListener("submit", (e) => { e.preventDefault(); runAsk($("#askin").value); });
+  content().querySelectorAll("[data-task]").forEach((b) => b.addEventListener("click", () => { $("#askin").value = b.dataset.task; runAsk(b.dataset.task); }));
+  renderAsk(); renderModelTabs(); loadModels();
+}
+async function runAsk(task) {
+  task = String(task || "").trim(); if (!task) return;
+  S.ask = { task, res: null, loading: true }; renderAsk();
+  const res = await api(`/recommend?task=${encodeURIComponent(task)}&runs=30&baselineTokensPerRun=${BASELINE}`);
+  if (S.ask?.task !== task) return;
+  S.ask = { task, res, loading: false }; renderAsk();
+}
+function renderAsk() {
+  const out = $("#askout"); if (!out) return;
+  if (!S.ask) { out.innerHTML = ""; return; }
+  if (S.ask.loading) { out.innerHTML = `<div class="adv"><div class="tray"><div class="card opt"><div class="skel"></div><div class="skel" style="width:70%"></div></div></div></div>`; return; }
+  const { res } = S.ask;
+  if (!res.ok) { out.innerHTML = `<div class="err" style="margin-top:20px">${esc(res.error)}</div>`; return; }
+  const d = res.data;
+  if (!d.matched || !d.options?.length) {
+    out.innerHTML = `<div class="tray" style="margin-top:20px"><div class="card proj"><div class="row"><span class="badge amber"><span class="d"></span>No replay yet</span><span class="ink" style="font-weight:500">${esc(d.reason)}</span></div><div class="callrow"><span class="k">Next</span><span class="v" style="white-space:normal;padding:8px 0">${esc(d.nextStep)}</span></div></div></div>`;
+    return;
+  }
+  const p = d.projection;
+  const opts = d.options.map((o, k) => {
+    const ev = o.evidence || {};
+    return `<div class="tray"><div class="card opt${k === 0 ? " best" : ""}">
+      <div class="row">${pm(o.skill, 36)}<div style="min-width:0"><div class="ink" style="font-weight:600;font-size:15px">${esc(o.name)}</div><div class="ens">${esc(o.ens || o.skill)}</div></div>
+        <div style="margin-left:auto;text-align:right">${k === 0 ? `<span class="badge violet">Recommended</span>` : ""}<div class="ink" style="font-size:20px;font-weight:600;margin-top:4px">${fmtH(o.price?.hbar)} ℏ</div></div></div>
+      <div class="stats3 s4">
+        <div><b>${fmtPct(ev.successRate)}</b><span>Success</span></div>
+        <div><b>${fmtInt(ev.runs)}</b><span>Runs</span></div>
+        <div><b>${fmtInt(ev.failedUncharged)}</b><span>Not charged</span></div>
+        <div><b>${fmtMs(ev.medianSettleMs)}</b><span>Settle p50</span></div>
+      </div>
+      <div class="row" style="gap:6px;flex-wrap:wrap"><span class="badge green">${o.modelTokensPerRun ?? 0} model tokens</span>${o.chargedOnlyOnSuccess ? `<span class="badge blue">Charged only on success</span>` : ""}${o.repair?.recommendedModel ? `<span class="badge violet">Repair: ${esc(o.repair.recommendedModel)} · ${fmtUsd(o.repair.costPerPassUsd)}/pass</span>` : ""}</div>
+    </div></div>`;
+  }).join("");
+  out.innerHTML = `<div class="adv"><div style="display:grid;gap:12px">${opts}</div>
+    <div class="tray"><div class="card proj">
+      <div class="row"><span class="sect">Projection</span><span class="faint" style="margin-left:auto">${p ? `${fmtInt(p.runs)} runs × ${fmtInt(p.baselineTokensPerRun)} tokens` : ""}</span></div>
+      <div><div class="hugenum">${p ? fmtInt(p.modelTokensAvoided) : DASH}</div><div class="muted" style="font-weight:500">model tokens avoided</div></div>
+      <div class="pair"><div><b>${p ? fmtH(p.replayCost?.hbar) : DASH} ℏ</b><span>replay cost · ${p ? fmtInt(p.runs) : DASH} runs</span></div><div><b>0</b><span>LLM calls per replay</span></div></div>
+      <div class="reason"><span>✦</span><span>${esc(d.reason)}</span></div>
+    </div></div></div>`;
+}
+function renderModelTabs() {
+  const t = $("#sktabs"); if (!t) return;
+  t.innerHTML = (S.skills || []).map((s) => `<button class="${s.id === S.advisorSkill ? "on" : ""}" data-sk="${esc(s.id)}">${pm(s.id, 16)}${esc(s.id)}</button>`).join("");
+  t.querySelectorAll("[data-sk]").forEach((b) => b.addEventListener("click", () => { S.advisorSkill = b.dataset.sk; renderModelTabs(); renderModels(); loadModels(); }));
+}
+async function loadModels() {
+  const id = S.advisorSkill; if (!id) { renderModels(); return; }
+  const r = await api(`/advisor/models?skill=${encodeURIComponent(id)}`);
+  S.models[id] = r; if (S.advisorSkill === id) renderModels();
+}
+function renderModels() {
+  const el = $("#models"); if (!el) return;
+  const id = S.advisorSkill;
+  const emptyMsg = `<div class="empty"><b>No model trials yet</b><span>Run <code>npm run repair</code> to benchmark repair models.</span></div>`;
+  if (!id) { el.innerHTML = S.skillsErr ? `<div class="empty">Skills unavailable</div>` : `<div class="empty"><span class="spin"></span></div>`; return; }
+  const r = S.models[id];
+  if (!r) { el.innerHTML = `<div class="empty"><span class="spin"></span></div>`; return; }
+  if (!r.ok) { el.innerHTML = r.status === 404 || r.status === 400 ? emptyMsg : `<div style="padding:0 16px 16px"><div class="err">${esc(r.error)}</div></div>`; return; }
+  const d = r.data || {};
+  const models = Array.isArray(d.models) ? d.models : [];
+  const history = Array.isArray(d.history) ? d.history : [];
+  if (!models.length && !history.length) { el.innerHTML = emptyMsg; return; }
+  const table = models.length ? `<div class="tbl models">
+      <div class="hd"><span>Model</span><span>Trials</span><span>Pass rate</span><span>$ / pass</span><span>Latency</span><span>Tokens</span></div>
+      ${models.map((m) => { const rec = m.model === d.recommended; return `<div class="tr${rec ? " rec" : ""}">
+        <span class="row" style="gap:8px;min-width:0">${pm(m.model, 22)}<span class="mono ink trunc" style="font-size:12.5px" title="${esc(m.model)}">${esc(m.model)}</span>${rec ? `<span class="star" title="Recommended">★</span>` : ""}</span>
+        <span class="mono">${fmtInt(m.trials)}</span>
+        <span class="pr"><span class="bar"><i style="width:${pctNum(m.passRate)}%"></i></span><b>${fmtPct(m.passRate)}</b></span>
+        <span class="mono ink">${fmtUsd(m.costPerPassUsd)}</span>
+        <span class="mono">${fmtMs(m.avgLatencyMs)}</span>
+        <span class="mono">${fmtInt(m.avgTokens)}</span></div>`; }).join("")}
+    </div>` : emptyMsg;
+  const av = d.activeVersion;
+  const hist = history.length ? `<div class="trail">${history.map((h, k) => `<div class="st ${h.active ? "ok" : ""}" style="animation-delay:${k * 50}ms"><div class="i">${h.active ? "✓" : "v"}</div><div style="min-width:0"><div class="t"><span class="mono">v${esc(h.version)}</span> ${h.active ? `<span class="badge green" style="margin-left:4px">Active</span>` : ""}</div><div class="s mono">${esc(h.model || DASH)}</div></div><div class="tm">${when(h.createdAt)}</div></div>`).join("")}</div>` : `<div class="faint">${DASH}</div>`;
+  el.innerHTML = `<div class="split2" style="padding:0 16px 16px">
+      <div class="tray" style="padding:4px"><div class="card">${table}</div></div>
+      <div style="display:grid;gap:12px;align-content:start">
+        ${d.recommended ? `<div class="reason"><span>✦</span><span><b style="font-weight:600">${esc(d.recommended)}</b>${d.reason ? ` — ${esc(d.reason)}` : ""}</span></div>` : ""}
+        <div class="stats3" style="grid-template-columns:1fr 1fr"><div><b class="mono">${av ? "v" + esc(av.version) : DASH}</b><span>Active version</span></div><div><b class="mono trunc" style="font-size:13px;line-height:22px">${av ? esc(av.model || DASH) : DASH}</b><span>Built by</span></div></div>
+        <div class="card" style="padding:12px 16px"><div class="sect" style="margin-bottom:4px">Version history</div>${hist}</div>
+      </div></div>`;
+}
+
+/* ---------- Report ---------- */
+function mountReport() {
+  const buyer = S.report?.buyer || DEFAULT_BUYER;
+  content().innerHTML = `<div class="page">
+    <div class="ph"><div><h3>Buyer report</h3><p>Spend, failures that cost nothing, and tokens avoided.</p></div>
+      <form class="inp" id="repf"><input id="repin" value="${esc(buyer)}" spellcheck="false" maxlength="64" aria-label="Buyer account"/><button class="btn primary" type="submit">Generate</button></form></div>
+    <div id="repout"></div></div>`;
+  $("#repf").addEventListener("submit", (e) => { e.preventDefault(); loadReport($("#repin").value.trim()); });
+  if (S.report) renderReport(); loadReport(buyer);
+}
+async function loadReport(buyer) {
+  if (!buyer) return;
+  if (S.report?.buyer !== buyer) { S.report = { buyer, res: null }; renderReport(); }
+  const res = await api(`/report/${encodeURIComponent(buyer)}?baselineTokensPerRun=${BASELINE}`);
+  if (S.report?.buyer !== buyer) return;
+  S.report = { buyer, res }; renderReport();
+}
+function renderReport() {
+  const out = $("#repout"); if (!out || route() !== "report") return;
+  const r = S.report?.res;
+  if (!r) { out.innerHTML = `<div class="empty"><span class="spin"></span></div>`; return; }
+  if (!r.ok) { out.innerHTML = `<div class="err">${esc(r.error)}</div>`; return; }
+  const d = r.data, t = d.totals || {};
+  if (!out.querySelector(".kpis")) {
+    out.innerHTML = `<div class="kpis">
+      <div class="tray"><div class="card kpi"><div class="l">Runs</div><div class="v" id="r-runs">${DASH}</div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l"><span class="dot" style="background:var(--green)"></span>Succeeded</div><div class="v" id="r-ok">${DASH}</div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l"><span class="dot" style="background:var(--red)"></span>Failed · not charged</div><div class="v" id="r-fail">${DASH}</div></div></div>
+      <div class="tray"><div class="card kpi g"><div class="l">Paid</div><div class="v"><span class="n" id="r-paid">${DASH}</span><small>ℏ</small></div></div></div>
+    </div>
+    <div class="tray" style="margin-top:16px"><div class="card savings"><div><div class="hugenum" id="r-tok">${DASH}</div><div class="lbl" id="r-tok-l">model tokens avoided</div></div></div></div>
+    <div class="tray" style="margin-top:16px"><div class="card"><div class="panel-h"><h4>By skill</h4><span class="r mono faint" id="r-buyer"></span></div><div class="tbl rep" id="r-rows"></div></div></div>`;
+  }
+  setNum($("#r-runs"), t.runs, fmtInt); setNum($("#r-ok"), t.succeeded, fmtInt); setNum($("#r-fail"), t.failedUncharged, fmtInt);
+  setNum($("#r-paid"), isNum(t.paidHbar) ? t.paidHbar : tinyToHbar(t.paidTinybar), (v) => fmtH(v));
+  setNum($("#r-tok"), d.projection ? d.projection.modelTokensAvoided : null, fmtInt);
+  $("#r-tok-l").textContent = d.projection ? `model tokens avoided · ${fmtInt(t.succeeded)} successful replays × ${fmtInt(d.projection.baselineTokensPerRun)} tokens` : "model tokens avoided";
+  $("#r-buyer").innerHTML = ext(accountUrl(d.buyer), esc(d.buyer));
+  const skills = Array.isArray(d.skills) ? d.skills : [];
+  $("#r-rows").innerHTML = `<div class="hd"><span>Skill</span><span>Runs</span><span>Succeeded</span><span>Failed · not charged</span><span class="right-al">Paid</span></div>` +
+    (skills.length ? skills.map((s) => `<div class="tr"><span class="cell-sk">${pm(s.skill, 24)}<span class="n">${esc(skillLabel(s.skill))}</span></span><span class="mono ink">${fmtInt(s.runs)}</span><span class="mono" style="color:var(--green)">${fmtInt(s.succeeded)}</span><span class="mono" style="color:${s.failedUncharged ? "var(--red)" : "inherit"}">${fmtInt(s.failedUncharged)}</span><span class="mono ink right-al">${fmtH(tinyToHbar(s.paidTinybar))} ℏ</span></div>`).join("")
+      : `<div class="empty"><b>No runs for this buyer</b></div>`);
+}
+
+/* ---------- Receipts ---------- */
+function mountReceipts() {
+  content().innerHTML = `<div class="page">
+    <div class="ph"><div><h3>Receipts</h3><p>Every receipt and payment, anchored on Hedera Consensus Service.</p></div><span id="led-topic"></span></div>
+    <div id="led-err"></div>
+    <div class="kpis">
+      <div class="tray"><div class="card kpi g"><div class="l">External revenue</div><div class="v"><span class="n" id="l-ext">${DASH}</span><small>ℏ</small></div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l">Self-test revenue</div><div class="v"><span id="l-exc">${DASH}</span><small>ℏ</small></div><div class="s">excluded from net</div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l">Costs</div><div class="v"><span id="l-cost">${DASH}</span><small>ℏ</small></div></div></div>
+      <div class="tray"><div class="card kpi"><div class="l">Net</div><div class="v"><span id="l-net">${DASH}</span><small>ℏ</small></div></div></div>
+    </div>
+    <div class="tray" style="margin-top:16px"><div class="card"><div class="tbl led" id="ledger"><div class="hd"><span>Kind</span><span>Run</span><span>Amount</span><span>Payment tx</span><span>From</span><span>HCS</span><span class="right-al">Time</span></div><div class="empty"><span class="spin"></span></div></div></div></div>
+  </div>`;
+  renderReceipts();
+}
+const KIND = { revenue: "green", receipt: "violet", cost: "amber", event: "" };
+function renderReceipts() {
+  const el = $("#ledger"); if (!el || route() !== "receipts") return;
+  $("#led-err").innerHTML = S.ledgerErr ? `<div class="err">Could not load ledger — ${esc(S.ledgerErr)}</div>` : "";
+  const L = S.ledger; const head = el.firstElementChild.outerHTML;
+  if (!L) { if (S.ledgerErr) el.innerHTML = head + `<div class="empty"><b>${DASH}</b></div>`; return; }
+  const t = L.totals || {};
+  setNum($("#l-ext"), tinyToHbar(t.externalRevenue), (v) => fmtH(v)); setNum($("#l-exc"), tinyToHbar(t.excludedRevenue), (v) => fmtH(v));
+  setNum($("#l-cost"), tinyToHbar(t.costs), (v) => fmtH(v)); setNum($("#l-net"), tinyToHbar(t.net), (v) => fmtH(v));
+  $("#led-topic").innerHTML = L.topic ? `<a class="chip" target="_blank" rel="noopener noreferrer" href="${esc(topicUrl(L.topic))}"><span class="mono">HCS topic ${esc(L.topic)}</span>${svg("ext")}</a>` : "";
+  const rows = Array.isArray(L.rows) ? L.rows : [];
+  if (!rows.length) { el.innerHTML = head + `<div class="empty"><b>No receipts yet</b></div>`; return; }
+  const seen = S.seenLedger, next = new Set();
+  el.innerHTML = head + rows.map((r) => {
+    const key = r.id + ":" + (r.hcs?.seq ?? ""); next.add(key);
+    const fresh = seen && !seen.has(key);
+    const amt = r.amount !== undefined ? tinyToHbar(r.amount) : null;
+    const tx = r.tx || null;
+    return `<div class="tr${r.run ? " click" : ""}${fresh ? " new" : ""}"${r.run ? ` data-run="${esc(r.run)}"` : ""}>
+      <span><span class="badge ${KIND[r.kind] ?? ""}">${esc(r.kind)}${r.kind === "revenue" && r.external === false ? " · self" : ""}</span></span>
+      <span class="mono trunc ink">${esc(r.run || DASH)}</span>
+      <span class="mono ink">${amt !== null ? fmtH(amt) + " ℏ" : DASH}</span>
+      <span class="trunc">${tx ? ext(r.link || txUrl(tx), esc(short(tx, 14, 6))) : DASH}</span>
+      <span class="mono trunc">${esc(r.from || DASH)}</span>
+      <span>${r.hcs?.seq ? `<a class="badge blue" target="_blank" rel="noopener noreferrer" href="${esc(topicUrl(L.topic || ""))}">seq ${esc(r.hcs.seq)}</a>` : `<span class="badge amber">${esc(r.hcs?.status || "pending")}</span>`}</span>
+      <span class="mono faint right-al">${ago(r.at)}</span></div>`;
+  }).join("");
+  S.seenLedger = next;
+}
+
+/* ================= router + polling ================= */
+const MOUNT = { overview: mountOverview, skills: mountSkills, advisor: mountAdvisor, report: mountReport, receipts: mountReceipts };
+function hashParam(k) { const q = location.hash.split("?")[1]; return q ? new URLSearchParams(q).get(k) : null; }
+function onRoute() {
+  renderSide(); MOUNT[route()](); content().scrollTop = 0;
+  const run = hashParam("run"); if (run) openDrawer(run); else closeDrawer();
+  const task = route() === "advisor" && hashParam("task"); if (task && S.ask?.task !== task) { $("#askin").value = task; runAsk(task); }
+}
+window.addEventListener("hashchange", onRoute);
+
+async function poll() {
+  const [h, sk, rn, lg] = await Promise.all([api("/health"), api("/skills"), api("/runs"), api("/ledger")]);
+  if (h.ok && h.data) { S.health = h.data; S.healthErr = null; } else { S.healthErr = h.error; if (h.status === 0) S.health = null; }
+  if (sk.ok && Array.isArray(sk.data)) { const first = !S.skills; S.skills = sk.data; S.skillsErr = null; if (first) { if (!S.advisorSkill && S.skills[0]) S.advisorSkill = S.skills[0].id; if (route() === "skills") loadEvidence(); if (route() === "advisor") { renderModelTabs(); loadModels(); } } } else S.skillsErr = sk.error;
+  if (rn.ok && Array.isArray(rn.data)) { S.runs = rn.data; S.runsErr = null; } else S.runsErr = rn.error;
+  if (lg.ok && lg.data) { S.ledger = lg.data; S.ledgerErr = null; } else S.ledgerErr = lg.error;
+  renderHealth(); renderSide();
+  const r = route();
+  if (r === "overview") renderOverview();
+  else if (r === "skills") { renderSkills(); loadEvidence(); }
+  else if (r === "advisor") loadModels();
+  else if (r === "report" && S.report?.buyer) loadReport(S.report.buyer);
+  else if (r === "receipts") renderReceipts();
+  if (S.drawerRun && !["settled", "failed", "settle_failed"].includes(S.drawerStatus)) loadDrawer();
+}
+async function loop() { try { await poll(); } finally { setTimeout(loop, POLL_MS); } }
+onRoute(); loop();
+</script>
+</body>
+</html>

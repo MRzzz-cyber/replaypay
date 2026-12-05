@@ -6,6 +6,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --include=dev --ignore-scripts && npm cache clean --force
 COPY src ./src
 COPY skills ./skills
+COPY public ./public
 RUN node --import tsx -e "import('./src/server.ts').then(() => console.log('ReplayPay Linux imports OK'))"
 # Secrets are injected at runtime; never COPY .env or existing SQLite state.
 RUN mkdir -p /app/data && chown -R node:node /app

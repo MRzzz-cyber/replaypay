@@ -19,8 +19,15 @@ test('generation tracks Docker inputs and excludes runtime secrets and its own g
     assert.equal(generateContainerGeneration(root), first);
     assert.ok(!readFileSync(join(root, '.tmp/cloudflare-generation.mjs'), 'utf8').includes('never-hash-secrets'));
     writeFileSync(join(root, 'src/main.ts'), 'version2');
+    const beforeUi = generateContainerGeneration(root);
+    assert.notEqual(beforeUi, first);
+    mkdirSync(join(root, 'public/app'), { recursive: true });
+    writeFileSync(join(root, 'public/app/index.html'), '<p>ui v1</p>');
+    const uiOne = generateContainerGeneration(root);
+    assert.notEqual(uiOne, beforeUi, 'adding the web app rolls the container');
+    writeFileSync(join(root, 'public/app/index.html'), '<p>ui v2</p>');
     const second = generateContainerGeneration(root);
-    assert.notEqual(second, first);
+    assert.notEqual(second, uiOne, 'a UI change rolls the container');
     writeFileSync(join(root, 'wrangler.jsonc'), JSON.stringify({ vars: { D1_DATABASE_ID: 'database-one' } }));
     const configured = generateContainerGeneration(root);
     assert.notEqual(configured, second);

@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6E8BFF"/><stop offset="0.55" stop-color="#8E72FF"/><stop offset="1" stop-color="#B07CFF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.82" cy="0.86" r="0.55"><stop offset="0" stop-color="#FFC8A8" stop-opacity="0.9"/><stop offset="1" stop-color="#FFC8A8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="shine" cx="0.22" cy="0.12" r="0.6"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.35"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <rect width="512" height="512" fill="url(#shine)"/>
+  <!-- replay loop chasing its own tail -->
+  <circle cx="256" cy="256" r="140" fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linecap="round" stroke-dasharray="790 90"/>
+  <polygon points="402,217 325,197 405,138" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+  <!-- pixel play button 7-5-3-1, last pixel in peach -->
+  <g fill="#FFFFFF">
+    <rect x="214" y="171" width="21" height="21" rx="4.5"/>
+    <rect x="214" y="196" width="21" height="21" rx="4.5"/>
+    <rect x="214" y="221" width="21" height="21" rx="4.5"/>
+    <rect x="214" y="246" width="21" height="21" rx="4.5"/>
+    <rect x="214" y="271" width="21" height="21" rx="4.5"/>
+    <rect x="214" y="296" width="21" height="21" rx="4.5"/>
+    <rect x="214" y="321" width="21" height="21" rx="4.5"/>
+    <rect x="239" y="196" width="21" height="21" rx="4.5"/>
+    <rect x="239" y="221" width="21" height="21" rx="4.5"/>
+    <rect x="239" y="246" width="21" height="21" rx="4.5"/>
+    <rect x="239" y="271" width="21" height="21" rx="4.5"/>
+    <rect x="239" y="296" width="21" height="21" rx="4.5"/>
+    <rect x="264" y="221" width="21" height="21" rx="4.5"/>
+    <rect x="264" y="246" width="21" height="21" rx="4.5"/>
+    <rect x="264" y="271" width="21" height="21" rx="4.5"/>
+    <rect x="289" y="246" width="21" height="21" rx="4.5" fill="#FFD3B8"/>
+  </g>
+</svg>

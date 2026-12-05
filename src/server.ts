@@ -12,6 +12,9 @@ import type { SkillDef } from "./skills/types.js";
 import { payerFromHeader, payerFromTransaction } from "./payments.js";
 import { targetRouter } from "./target.js";
 import { recommend, buyerReport } from "./recommend.js";
+import { adviseRepair, effectiveSkill, parseRepairRequest, repairHint, repairVersion } from "./advisor.js";
+import { timingSafeEqual } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 export interface AppDeps {
   cfg: Config;
@@ -68,29 +71,37 @@ export function createApp(deps: AppDeps) {
   const skills = deps.skills ?? loadSkills(cfg.skillsDir);
   for (const def of skills.values()) def.url = def.url.replace("{{self}}", cfg.publicUrl);
 
+  /** Base definition with the active verified repair (if any) applied. */
+  const effective = async (def: SkillDef): Promise<SkillDef> => effectiveSkill(def, await store.activeSkillVersion(def.id));
+  const allEffective = () => Promise.all([...skills.values()].map(effective));
+
   const app = express();
   app.disable("x-powered-by");
   app.use(express.json({ limit: "32kb" }));
   app.use((_req, res, next) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
-    res.setHeader("Access-Control-Allow-Headers", "content-type, idempotency-key, x-buyer-ref, payment-signature, x-payment");
+    res.setHeader("Access-Control-Allow-Headers", "content-type, idempotency-key, x-buyer-ref, payment-signature, x-payment, x-admin-token");
     res.setHeader("Access-Control-Expose-Headers", "payment-required, payment-response, x-payment-response, idempotent-replay");
     next();
   });
 
+  // ---- web app (static, no secrets) ----
+  app.get("/", (_req, res) => res.redirect(302, "/app/"));
+  app.use("/app", express.static(fileURLToPath(new URL("../public/app/", import.meta.url)), { index: "index.html" }));
+
   app.get("/health", (_req, res) => {
     res.json({ ok: true, app: "replaypay", network: NETWORK, payments: cfg.payments, facilitator: cfg.facilitatorMode, payTo: cfg.agentAccountId || null, skills: skills.size });
   });
-  app.get("/skills", (_req, res) => {
-    res.json([...skills.values()].map((d) => publicSkill(d, cfg)));
+  app.get("/skills", async (_req, res) => {
+    res.json((await allEffective()).map((d) => publicSkill(d, cfg)));
   });
-  app.get("/skills/:id", (req, res) => {
+  app.get("/skills/:id", async (req, res) => {
     const def = skills.get(req.params.id);
     if (!def) {
       res.status(404).json({ ok: false, error: { code: "UNKNOWN_SKILL" } });
       return;
     }
-    res.json(publicSkill(def, cfg));
+    res.json(publicSkill(await effective(def), cfg));
   });
 
   // ---- advisor layer: which execution option is cheapest and proven for a task ----
@@ -105,7 +116,9 @@ export function createApp(deps: AppDeps) {
       res.status(400).json({ ok: false, error: { code: "BAD_REQUEST", message: "Provide task (text) or skill (id)." } });
       return;
     }
-    res.json(recommend({ task, skill, runs: positiveInt(raw.runs), baselineTokensPerRun: positiveInt(raw.baselineTokensPerRun) }, skills.values(), await store.recentRuns(500), cfg.publicUrl));
+    const [defs, runs, trials] = await Promise.all([allEffective(), store.recentRuns(500), store.modelTrials(undefined, 2000)]);
+    const repairs = new Map(defs.map((d) => [d.id, repairHint(d.id, trials)]));
+    res.json(recommend({ task, skill, runs: positiveInt(raw.runs), baselineTokensPerRun: positiveInt(raw.baselineTokensPerRun) }, defs, runs, cfg.publicUrl, repairs));
   };
   app.get("/recommend", (req, res) => advise(req.query as Record<string, unknown>, res));
   app.post("/recommend", (req, res) => advise((req.body ?? {}) as Record<string, unknown>, res));
@@ -119,6 +132,100 @@ export function createApp(deps: AppDeps) {
   });
 
   app.use(targetRouter(cfg.adminToken));
+
+  // ---- model-assisted repair: models only PROPOSE an extract; the server verifies it itself ----
+  const isAdmin = (req: Request) => {
+    const given = Buffer.from(req.get("x-admin-token") ?? "");
+    const want = Buffer.from(cfg.adminToken);
+    return given.length > 0 && given.length === want.length && timingSafeEqual(given, want);
+  };
+  const versionView = (v: { version: string; model: string | null; items: number; active: number; created_at: string }) =>
+    ({ version: v.version, model: v.model, items: v.items, active: v.active === 1, createdAt: v.created_at });
+
+  app.post("/admin/skills/:id/repair", async (req, res) => {
+    if (!isAdmin(req)) {
+      res.status(401).json({ error: "admin token required" });
+      return;
+    }
+    const base = skills.get(String(req.params.id));
+    if (!base) {
+      res.status(404).json({ ok: false, error: { code: "UNKNOWN_SKILL" } });
+      return;
+    }
+    let body;
+    try {
+      body = parseRepairRequest(req.body);
+    } catch (err) {
+      res.status(400).json({ ok: false, error: { code: "BAD_REQUEST", message: (err as Error).message } });
+      return;
+    }
+    // Trials are evidence for the advisor whatever happens to the candidate.
+    const trialsStored = await store.addModelTrials(body.batchId, base.id, body.trials);
+    if (!body.candidate) {
+      res.json({ activated: false, trialsStored });
+      return;
+    }
+    // The output schema is part of the buyer contract: a repair may change how fields are found, not which fields exist.
+    const want = Object.keys(base.extract.fields).sort();
+    const got = Object.keys(body.candidate.extract.fields).sort();
+    if (want.join("\0") !== got.join("\0")) {
+      res.status(422).json({
+        activated: false, trialsStored, code: "FIELDS_CHANGED",
+        failures: [{ assertion: null, detail: `candidate fields [${got.join(", ")}] must equal the skill's fields [${want.join(", ")}]` }],
+      });
+      return;
+    }
+    // Same engine and fetcher as a paid run; ORIGINAL url, executor and assertions.
+    const candidateDef: SkillDef = { ...base, extract: body.candidate.extract };
+    const outcome = await runSkill(candidateDef, {}, deps.fetcher);
+    if (!outcome.ok) {
+      res.status(422).json({ activated: false, trialsStored, code: outcome.code, message: outcome.message.slice(0, 500), failures: outcome.failures });
+      return;
+    }
+    const prior = (await store.listSkillVersions(base.id)).length;
+    const version = repairVersion(base.version, prior + 1);
+    try {
+      await store.activateSkillVersion({ skillId: base.id, version, extract: body.candidate.extract, model: body.candidate.model, items: outcome.items.length });
+    } catch {
+      // Unique (skill, version) lost a race with a concurrent repair; nothing was changed.
+      res.status(409).json({ activated: false, trialsStored, code: "VERSION_CONFLICT", failures: [] });
+      return;
+    }
+    res.json({ activated: true, trialsStored, version, items: outcome.items.length, sample: outcome.items.slice(0, 3) });
+  });
+
+  app.post("/admin/skills/:id/reset", async (req, res) => {
+    if (!isAdmin(req)) {
+      res.status(401).json({ error: "admin token required" });
+      return;
+    }
+    const base = skills.get(String(req.params.id));
+    if (!base) {
+      res.status(404).json({ ok: false, error: { code: "UNKNOWN_SKILL" } });
+      return;
+    }
+    await store.deactivateSkillVersions(base.id);
+    res.json({ ok: true, skill: base.id, version: base.version, activeVersion: null });
+  });
+
+  app.get("/advisor/models", async (req, res) => {
+    const id = typeof req.query.skill === "string" ? req.query.skill : "";
+    const base = skills.get(id);
+    if (!base) {
+      res.status(id ? 404 : 400).json({ ok: false, error: { code: id ? "UNKNOWN_SKILL" : "BAD_REQUEST", message: id ? undefined : "Provide ?skill=<id>." } });
+      return;
+    }
+    const [trials, versions] = await Promise.all([store.modelTrials(base.id, 2000), store.listSkillVersions(base.id)]);
+    const active = versions.find((v) => v.active === 1) ?? null;
+    res.json({
+      skill: base.id,
+      task: "repair",
+      ...adviseRepair(base.id, trials),
+      activeVersion: active ? { version: active.version, model: active.model, createdAt: active.created_at } : null,
+      baseVersion: base.version,
+      history: versions.slice(0, 10).map(versionView),
+    });
+  });
 
   // ---- idempotency gate: runs BEFORE payment, so a retried request never pays twice ----
   app.post("/skills/:id/run", async (req: Request, res: Response, next: NextFunction) => {
@@ -202,7 +309,8 @@ export function createApp(deps: AppDeps) {
 
   // ---- the skill run itself: deterministic replay, no model in the loop ----
   app.post("/skills/:id/run", async (req: Request, res: Response) => {
-    const def = skills.get(String(req.params.id))!;
+    // Effective definition: the active verified repair's extract + version, if any. Run rows record that version.
+    const def = await effective(skills.get(String(req.params.id))!);
     const key = req.get("idempotency-key")!;
     const params = (req.body ?? {}) as Record<string, unknown>;
     const headerBuyer = req.get("x-buyer-ref");

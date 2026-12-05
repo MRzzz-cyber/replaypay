@@ -24,7 +24,9 @@
                     "create:buyer":  "tsx scripts/create-buyer.ts",
                     "seller":  "tsx scripts/seller.ts",
                     "buyer":  "tsx scripts/buyer.ts",
-                    "notion":  "tsx scripts/push-notion.ts"
+                    "notion":  "tsx scripts/push-notion.ts",
+                    "repair":  "tsx scripts/repair-bench.ts",
+                    "demo":  "tsx scripts/demo.ts"
                 },
     "dependencies":  {
                          "@modelcontextprotocol/sdk":  "^1.32.2",

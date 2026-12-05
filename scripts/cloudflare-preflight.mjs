@@ -6,13 +6,15 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from 
 export function generateContainerGeneration(root = resolve(dirname(fileURLToPath(import.meta.url)), '..')) {
   const files = ['Dockerfile', 'package.json', 'package-lock.json'];
   const collect = dir => {
+    if (!existsSync(join(root, dir))) return;
     for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
       const path = join(dir, entry.name);
       if (entry.isDirectory()) collect(path);
       else if (entry.isFile()) files.push(path);
     }
   };
-  collect('src'); collect('skills');
+  // Everything the Dockerfile COPYs: a web UI change in public/ must roll a new container generation.
+  collect('src'); collect('skills'); collect('public');
   const hash = createHash('sha256');
   for (const file of files.map(file => file.replaceAll('\\', '/')).sort()) {
     hash.update(file); hash.update('\0');

@@ -1,5 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { SCHEMA, type StoreApi, type RunRow, type OutboxRow, type OutboxKind, type StartRunInput, type RunResult, type OutboxInput } from "./db.js";
+import {
+  SCHEMA, TRIAL_INSERT_SQL, trialParams,
+  type StoreApi, type RunRow, type OutboxRow, type OutboxKind, type StartRunInput, type RunResult, type OutboxInput,
+  type SkillVersionRow, type ModelTrialRow, type ModelTrialInput, type ActivateVersionInput,
+} from "./db.js";
 import type { Item } from "./skills/types.js";
 
 type Statement = { sql: string; params: (string | number | null)[] };
@@ -158,6 +162,41 @@ export class D1Store implements StoreApi {
   }
   async recentRuns(limit = 50): Promise<RunRow[]> {
     return this.rows<RunRow>("SELECT * FROM runs ORDER BY created_at DESC LIMIT ?", [limit]);
+  }
+
+  async activeSkillVersion(skillId: string): Promise<SkillVersionRow | undefined> {
+    return (await this.rows<SkillVersionRow>("SELECT * FROM skill_versions WHERE skill_id = ? AND active = 1", [skillId]))[0];
+  }
+  async activateSkillVersion(input: ActivateVersionInput): Promise<SkillVersionRow> {
+    // One D1 batch = one transaction: the old version is never deactivated without the new one landing.
+    const [, inserted] = await this.batch([
+      { sql: "UPDATE skill_versions SET active = 0 WHERE skill_id = ? AND active = 1", params: [input.skillId] },
+      {
+        sql: "INSERT INTO skill_versions (skill_id, version, extract_json, model, items, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?) RETURNING *",
+        params: [input.skillId, input.version, JSON.stringify(input.extract), input.model, input.items, new Date().toISOString()],
+      },
+    ]);
+    const row = (inserted.results ?? [])[0] as SkillVersionRow | undefined;
+    if (!row) throw new Error("D1 query failed");
+    return row;
+  }
+  async deactivateSkillVersions(skillId: string): Promise<void> {
+    await this.rows("UPDATE skill_versions SET active = 0 WHERE skill_id = ? AND active = 1", [skillId]);
+  }
+  async listSkillVersions(skillId: string): Promise<SkillVersionRow[]> {
+    return this.rows<SkillVersionRow>("SELECT * FROM skill_versions WHERE skill_id = ? ORDER BY id DESC", [skillId]);
+  }
+  async addModelTrials(batchId: string, skillId: string, trials: ModelTrialInput[]): Promise<number> {
+    if (!trials.length) return 0;
+    const at = new Date().toISOString();
+    // One statement per trial keeps each well under D1's bound-parameter limit; the batch is atomic.
+    const results = await this.batch(trials.map((t, seq) => ({ sql: TRIAL_INSERT_SQL, params: trialParams(batchId, skillId, t, seq, at) })));
+    return results.reduce((n, r) => n + (r.results?.length ?? 0), 0);
+  }
+  async modelTrials(skillId?: string, limit = 500): Promise<ModelTrialRow[]> {
+    return skillId
+      ? this.rows<ModelTrialRow>("SELECT * FROM model_trials WHERE skill_id = ? ORDER BY id DESC LIMIT ?", [skillId, limit])
+      : this.rows<ModelTrialRow>("SELECT * FROM model_trials ORDER BY id DESC LIMIT ?", [limit]);
   }
 }
 

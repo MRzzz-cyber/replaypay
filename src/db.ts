@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Item } from "./skills/types.js";
+import type { Extract, Item } from "./skills/types.js";
 
 export type RunStatus = "running" | "awaiting_settlement" | "settled" | "failed" | "settle_failed";
 export type OutboxKind = "receipt" | "revenue" | "cost" | "event";
@@ -84,7 +84,90 @@ CREATE TABLE IF NOT EXISTS hcs_outbox (
   sent_at TEXT
 );
 CREATE INDEX IF NOT EXISTS outbox_pending ON hcs_outbox(status, id);
+
+-- verified repairs of a skill's extract spec; at most one active version per skill
+CREATE TABLE IF NOT EXISTS skill_versions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  skill_id TEXT NOT NULL,
+  version TEXT NOT NULL,
+  extract_json TEXT NOT NULL,
+  model TEXT,
+  items INTEGER NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS skill_versions_unique ON skill_versions(skill_id, version);
+CREATE UNIQUE INDEX IF NOT EXISTS skill_versions_one_active ON skill_versions(skill_id) WHERE active = 1;
+
+-- model benchmark results; seq is the trial's position in its batch so a retried batch is not double counted
+CREATE TABLE IF NOT EXISTS model_trials (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  batch_id TEXT NOT NULL,
+  seq INTEGER NOT NULL DEFAULT 0,
+  skill_id TEXT NOT NULL,
+  task TEXT NOT NULL DEFAULT 'repair',
+  model TEXT NOT NULL,
+  passed INTEGER NOT NULL,
+  items INTEGER NOT NULL DEFAULT 0,
+  prompt_tokens INTEGER,
+  completion_tokens INTEGER,
+  cost_usd TEXT,
+  latency_ms INTEGER NOT NULL DEFAULT 0,
+  error TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS model_trials_unique ON model_trials(batch_id, skill_id, seq);
+CREATE INDEX IF NOT EXISTS model_trials_skill ON model_trials(skill_id, id);
 `;
+
+export interface SkillVersionRow {
+  id: number;
+  skill_id: string;
+  version: string;
+  extract_json: string;
+  model: string | null;
+  items: number;
+  active: number;
+  created_at: string;
+}
+
+export interface ModelTrialRow {
+  id: number;
+  batch_id: string;
+  seq: number;
+  skill_id: string;
+  task: string;
+  model: string;
+  passed: number;
+  items: number;
+  /** NULL = the provider did not report it (unknown, never treated as zero). */
+  prompt_tokens: number | null;
+  completion_tokens: number | null;
+  cost_usd: string | null;
+  latency_ms: number;
+  error: string | null;
+  created_at: string;
+}
+
+export type ActivateVersionInput = { skillId: string; version: string; extract: Extract; model: string | null; items: number };
+export type ModelTrialInput = {
+  model: string;
+  passed: boolean;
+  items: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  /** Decimal USD string, e.g. "0.000123"; null when the provider omitted it. */
+  costUsd: string | null;
+  latencyMs: number;
+  error?: string | null;
+};
+
+/** One row per trial; shared by SQLite and D1 so both stores write identical values. */
+export const TRIAL_INSERT_SQL = `INSERT INTO model_trials (batch_id, seq, skill_id, task, model, passed, items, prompt_tokens, completion_tokens, cost_usd, latency_ms, error, created_at)
+  VALUES (?, ?, ?, 'repair', ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(batch_id, skill_id, seq) DO NOTHING RETURNING id`;
+export const trialParams = (batchId: string, skillId: string, t: ModelTrialInput, seq: number, at: string): (string | number | null)[] => [
+  batchId, seq, skillId, t.model, t.passed ? 1 : 0, t.items, t.promptTokens, t.completionTokens, t.costUsd, t.latencyMs, t.error ? t.error.slice(0, 500) : null, at,
+];
 
 export type StartRunInput = { skillId: string; version: string; key: string; buyerRef: string; price: string; sourceUrl: string };
 export type RunResult = { items: Item[]; diff: unknown; hash: string; sourceUrl: string };
@@ -203,5 +286,60 @@ export class Store {
 
   recentRuns(limit = 50): RunRow[] {
     return this.db.prepare("SELECT * FROM runs ORDER BY created_at DESC LIMIT ?").all(limit) as unknown as RunRow[];
+  }
+
+  // ---- verified skill repairs ----
+
+  activeSkillVersion(skillId: string): SkillVersionRow | undefined {
+    return this.db.prepare("SELECT * FROM skill_versions WHERE skill_id = ? AND active = 1").get(skillId) as SkillVersionRow | undefined;
+  }
+
+  /** Insert a new version and make it the only active one for the skill, atomically. */
+  activateSkillVersion(input: ActivateVersionInput): SkillVersionRow {
+    this.db.exec("BEGIN");
+    try {
+      this.db.prepare("UPDATE skill_versions SET active = 0 WHERE skill_id = ? AND active = 1").run(input.skillId);
+      const row = this.db
+        .prepare("INSERT INTO skill_versions (skill_id, version, extract_json, model, items, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?) RETURNING *")
+        .get(input.skillId, input.version, JSON.stringify(input.extract), input.model, input.items, now()) as unknown as SkillVersionRow;
+      this.db.exec("COMMIT");
+      return row;
+    } catch (err) {
+      this.db.exec("ROLLBACK");
+      throw err;
+    }
+  }
+
+  /** Back to the base definition from skills/*.json. History is kept. */
+  deactivateSkillVersions(skillId: string) {
+    this.db.prepare("UPDATE skill_versions SET active = 0 WHERE skill_id = ? AND active = 1").run(skillId);
+  }
+
+  /** Newest first. */
+  listSkillVersions(skillId: string): SkillVersionRow[] {
+    return this.db.prepare("SELECT * FROM skill_versions WHERE skill_id = ? ORDER BY id DESC").all(skillId) as unknown as SkillVersionRow[];
+  }
+
+  /** Returns how many trials were newly stored (a retried batch stores nothing twice). */
+  addModelTrials(batchId: string, skillId: string, trials: ModelTrialInput[]): number {
+    const at = now();
+    let stored = 0;
+    this.db.exec("BEGIN");
+    try {
+      const insert = this.db.prepare(TRIAL_INSERT_SQL);
+      trials.forEach((t, seq) => { stored += insert.all(...trialParams(batchId, skillId, t, seq, at)).length; });
+      this.db.exec("COMMIT");
+    } catch (err) {
+      this.db.exec("ROLLBACK");
+      throw err;
+    }
+    return stored;
+  }
+
+  /** Newest first; all skills when skillId is omitted. */
+  modelTrials(skillId?: string, limit = 500): ModelTrialRow[] {
+    return (skillId
+      ? this.db.prepare("SELECT * FROM model_trials WHERE skill_id = ? ORDER BY id DESC LIMIT ?").all(skillId, limit)
+      : this.db.prepare("SELECT * FROM model_trials ORDER BY id DESC LIMIT ?").all(limit)) as unknown as ModelTrialRow[];
   }
 }
