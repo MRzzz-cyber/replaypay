@@ -1,6 +1,17 @@
 # 发布 ReplayPay ENS 发现记录（Sepolia）
 
-当前状态（2026-12-05）：发布预检、批准后写入、交易确认和读回校验工具已完成，并按 Sepolia 当前的 ENSv2 更新了注册树、精确所有者读取和 DNS 名称写入。105 项离线测试及类型检查通过。已用真实 Cloudflare API 和 ENSv2 RPC 生成未签名计划；V2 注册器确认 `replaypay` 可登记，精确名称所有者查询仍为零。专用测试钱包已在本机准备，登记仍需测试币和用户批准，不能标为已上线。
+当前状态（2026-12-05）：发布预检、批准后写入、交易确认和读回校验工具已完成，并按 Sepolia 当前的 ENSv2 更新了注册树、精确所有者读取和 DNS 名称写入。218 项离线测试及类型检查通过。已用真实 Cloudflare API 和 ENSv2 RPC 生成未签名计划；V2 注册器确认 `replaypay` 可登记，精确名称所有者查询仍为零。专用测试钱包已在本机准备，登记仍需测试币和用户批准，不能标为已上线。
+
+## 一次性完整上线（推荐）
+
+```bash
+npm run ens:bootstrap-plan            # 只读：部署 resolver 与两级子注册树、登记根名称的完整未签名计划
+npm run ens:bootstrap -- --plan <file> --approve <approvalDigest>
+```
+
+计划包含 13 步：用工厂部署每钱包 resolver（初始化时写入 news/target 全部文本记录）和两个 UserRegistry，建立 `skills`、`news`、`target` 子名称；随后 mint 测试 USDC、限额 approve、commit、等待 ≥60 秒、register（指向上述 resolver 与子注册树），最后把 allowance 撤回为 0。执行器重建交易而不信任已保存的 calldata，每步先 eth_call 模拟再发送一次，确认回执后读回链上状态；全部完成后通过 Universal Resolver 逐项核对公开发现结果。失败即停，不自动重试，交易 hash 写入 `.tmp` 日志供核对。
+
+Sepolia 已启用 Amsterdam（EIP-8037 状态 gas），新存储槽成本明显高于旧规则。gas 上限按实测设定在 [gas.ts](../src/ens/gas.ts)：部署 resolver 6.5M、注册树各 1.2M、register 1.2M 等，总计 13.66M gas；默认 maxFeePerGas 1 gwei，最高约 **0.01366 Sepolia ETH**。2026-12-05 用 `eth_simulateV1` 在真实合约字节码上按这些上限模拟了完整 13 步和公开解析，全部通过，实际链上状态未改变。
 
 ## 拟发布的公开条款
 
