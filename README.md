@@ -12,6 +12,18 @@
 
 ReplayPay sells **results, not browser hours**. You pay 0.1 HBAR per run, payment settles only after the replay passes its checks, and a failure returns `422 { charged: false }`.
 
+## Advisor layer: pick the cheapest proven option
+Skill marketplaces already exist. ReplayPay adds the layer above them: **for a given task, which way of executing it is cheapest and actually works?** The answer is built from recorded runs, not marketing claims. See [product direction](docs/product.md).
+
+```bash
+# rank options for a task; projection only appears when you supply your own model token usage
+curl "$URL/recommend?task=latest+hedera+blog+posts&runs=30&baselineTokensPerRun=4000"
+# per-buyer report: runs, uncharged failures, HBAR actually paid, model tokens avoided
+curl "$URL/report/bot-1?baselineTokensPerRun=4000"
+```
+
+Each option reports price, model tokens per run (0 for replay), and evidence: recorded runs, successes, uncharged failures, success rate, and median settlement time. If no skill matches, the advisor says so and suggests running a model now and compiling the task into a replay skill once it repeats.
+
 ## How a call works
 ```
 buyer agent
@@ -78,7 +90,9 @@ Deploy through Workers Builds connected to this GitHub repository, using `npm ru
 - [x] HCS outbox writer, buyer kit with ENS quote check, stdio MCP
 - [x] Fixed Cloudflare HTTPS backend, D1 persistence, real testnet payment, HCS receipts and failure without settlement
 - [x] ENSv2 record validation, exact-owner/resolver preflight, DNS-name writes, explicit approval and readback
-- [ ] Register owned ENS names on Sepolia and verify real name-based payment
+- [x] Advisor layer: `/recommend` ranks options from recorded runs; `/report/:buyer` shows spend, uncharged failures and tokens avoided
+- [ ] Model inference endpoints on the same x402 + receipt flow, compared side by side with replay
+- [ ] Register owned ENS names on Sepolia and verify real name-based payment (tooling and full simulation done; waiting for test ETH)
 - [ ] Paid self-repair (422 → ROI check → buy a new locator via x402) · dashboard on live data
 
 ## Honesty notes

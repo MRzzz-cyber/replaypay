@@ -11,6 +11,7 @@ import { loadSkills } from "./skills/registry.js";
 import type { SkillDef } from "./skills/types.js";
 import { payerFromHeader, payerFromTransaction } from "./payments.js";
 import { targetRouter } from "./target.js";
+import { recommend, buyerReport } from "./recommend.js";
 
 export interface AppDeps {
   cfg: Config;
@@ -90,6 +91,31 @@ export function createApp(deps: AppDeps) {
       return;
     }
     res.json(publicSkill(def, cfg));
+  });
+
+  // ---- advisor layer: which execution option is cheapest and proven for a task ----
+  const positiveInt = (value: unknown) => {
+    const n = typeof value === "number" ? value : typeof value === "string" && /^\d{1,9}$/.test(value) ? Number(value) : NaN;
+    return Number.isSafeInteger(n) && n > 0 ? n : undefined;
+  };
+  const advise = async (raw: Record<string, unknown>, res: Response) => {
+    const task = typeof raw.task === "string" ? raw.task.slice(0, 500) : undefined;
+    const skill = typeof raw.skill === "string" && /^[a-z0-9-]{1,64}$/.test(raw.skill) ? raw.skill : undefined;
+    if (!task && !skill) {
+      res.status(400).json({ ok: false, error: { code: "BAD_REQUEST", message: "Provide task (text) or skill (id)." } });
+      return;
+    }
+    res.json(recommend({ task, skill, runs: positiveInt(raw.runs), baselineTokensPerRun: positiveInt(raw.baselineTokensPerRun) }, skills.values(), await store.recentRuns(500), cfg.publicUrl));
+  };
+  app.get("/recommend", (req, res) => advise(req.query as Record<string, unknown>, res));
+  app.post("/recommend", (req, res) => advise((req.body ?? {}) as Record<string, unknown>, res));
+  app.get("/report/:buyer", async (req, res) => {
+    const buyer = String(req.params.buyer);
+    if (!BUYER_RE.test(buyer)) {
+      res.status(400).json({ ok: false, error: { code: "BAD_BUYER" } });
+      return;
+    }
+    res.json(buyerReport(buyer, await store.recentRuns(500), positiveInt(req.query.baselineTokensPerRun)));
   });
 
   app.use(targetRouter(cfg.adminToken));
